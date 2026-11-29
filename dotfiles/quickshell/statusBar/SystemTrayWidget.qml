@@ -2,7 +2,6 @@ pragma ComponentBehavior:Bound
 
 import QtQuick
 import QtQuick.Controls
-import Quickshell
 import Quickshell.Services.SystemTray as Tray
 import ".."
 
@@ -12,7 +11,7 @@ Item{
   property bool active:true
   property var items:Tray.SystemTray.items.values
   property var menuItem:null
-  readonly property bool menuOpen:menuAnchor.visible
+  readonly property bool menuOpen:trayMenu.visible
   readonly property int columns:Math.max(1,Math.floor((width+6)/38))
 
   visible:items.length>0
@@ -20,25 +19,22 @@ Item{
 
   onItemsChanged:{
     if(menuItem&&!items.includes(menuItem)){
-      if(menuAnchor.visible)menuAnchor.close()
+      trayMenu.close()
       menuItem=null
     }
   }
 
   function openMenu(item,button){
     if(!item.hasMenu)return
-    if(menuAnchor.visible)menuAnchor.close()
+    trayMenu.close()
     menuItem=item
-    menuAnchor.anchor.item=button
-    menuAnchor.open()
+    trayMenu.open(button)
   }
 
-  QsMenuAnchor{
-    id:menuAnchor
+  TrayMenu{
+    id:trayMenu
     menu:root.menuItem?root.menuItem.menu:null
-    anchor.edges:Edges.Right|Edges.Top
-    anchor.gravity:Edges.Right|Edges.Bottom
-    onClosed:root.menuItem=null
+    onDismissed:root.menuItem=null
   }
 
   Flow{

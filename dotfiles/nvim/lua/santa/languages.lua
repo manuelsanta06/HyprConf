@@ -11,12 +11,14 @@ return {
     "lua",
     "vim",
     "vimdoc",
+    "python",
     "query",
     "markdown",
     "markdown_inline",
   },
   -- Dart's server is managed separately by plugins/flutter.lua.
   servers={
+    pyright={},
     clangd={},
     gopls={},
     lua_ls={
