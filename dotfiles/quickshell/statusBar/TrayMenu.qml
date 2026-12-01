@@ -9,8 +9,13 @@ PopupWindow{
   id:root
 
   property QsMenuHandle menu:null
+  property var transformEntries:null
   property var trail:[]
-  readonly property var entries:trail.length?trail[trail.length-1].opener.children.values:opener.children.values
+  readonly property var entries:{
+    if(trail.length)return trail[trail.length-1].opener.children.values
+    const entries=opener.children.values
+    return transformEntries?transformEntries(entries):entries
+  }
   readonly property string title:trail.length?trail[trail.length-1].title:""
   signal dismissed()
 
@@ -147,7 +152,7 @@ PopupWindow{
 
         delegate:Rectangle{
           id:row
-          required property QsMenuEntry modelData
+          required property var modelData
           required property int index
           readonly property bool separator:modelData.isSeparator
           readonly property bool selected:!separator&&modelData.enabled&&ListView.isCurrentItem
