@@ -123,60 +123,71 @@ hl.device({
     accel_profile = "adaptive",
 })
 
--- WINDOWS AND WORKSPACES
+-- WINDOW AND WORKSPACE RULES
+
+hl.window_rule({
+  name  ="little-zen",
+  match ={
+    class="^zen$",
+    initial_title="^Little Zen$",
+  },
+  float=true,
+  center=true,
+  size={"monitor_w * 0.5","monitor_h"},
+})
 
 hl.workspace_rule({workspace="w[tv1]",gaps_out=0,gaps_in=0})
 hl.window_rule({
-    name        = "no-gaps-wtv1",
-    match       = {workspace="w[tv1]",float=false},
-    border_size = 0,
-    rounding    = 0,
+  name        = "no-gaps-wtv1",
+  match       = {workspace="w[tv1]",float=false},
+  border_size = 0,
+  rounding    = 0,
 })
 
 hl.window_rule({
-    name          = "suppress-maximize-events",
-    match         = {class=".*"},
-    suppress_event= "maximize",
+  name          = "suppress-maximize-events",
+  match         = {class=".*"},
+  suppress_event= "maximize",
 })
 
 hl.window_rule({
-    name  = "windowkill-no-xray",
-    match = {class="windowkill"},
-    xray  = false,
+  name  = "windowkill-no-xray",
+  match = {class="windowkill"},
+  xray  = false,
 })
 
 hl.window_rule({
-    name  = "picture-in-picture",
-    match = {title="(.*)(Picture-in-Picture)(.*)"},
-    float = true,
-    pin   = true,
-    move  = "(monitor_w-window_w) 0",
-    size  = "monitor_w*0.3 monitor_h*0.3",
+  name  = "picture-in-picture",
+  match = {title="(.*)(Picture-in-Picture)(.*)"},
+  float = true,
+  pin   = true,
+  move  = "(monitor_w-window_w) 0",
+  size  = "monitor_w*0.3 monitor_h*0.3",
 })
 
 hl.window_rule({
-    name  = "dragon-drop",
-    match = {class="dragon-drop"},
-    float = true,
-    pin   = true,
+  name  = "dragon-drop",
+  match = {class="dragon-drop"},
+  float = true,
+  pin   = true,
 })
 
 hl.window_rule({
-    name        = "terminal-monitor",
-    match       = {class="terminal-monitor"},
-    float       = true,
-    pin         = true,
-    move        = "0 0",
-    size        = "monitor_w*0.27 monitor_h*0.25",
-    border_size = 0,
-    no_blur     = true,
-    opacity     = "1.0 override 1.0 override",
+  name        = "terminal-monitor",
+  match       = {class="terminal-monitor"},
+  float       = true,
+  pin         = true,
+  move        = "0 0",
+  size        = "monitor_w*0.27 monitor_h*0.25",
+  border_size = 0,
+  no_blur     = true,
+  opacity     = "1.0 override 1.0 override",
 })
 
 hl.window_rule({
-    name         = "pinentry",
-    match        = {class="(pinentry-)(.*)"},
-    stay_focused = true,
+  name         = "pinentry",
+  match        = {class="(pinentry-)(.*)"},
+  stay_focused = true,
 })
 
 hl.layer_rule({

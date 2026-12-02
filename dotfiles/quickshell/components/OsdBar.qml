@@ -83,7 +83,7 @@ Item{
           topMargin: isVertical ? 12 : 0
           bottomMargin: isVertical ? 12 : 0
         }
-        width: isVertical ? 8 : undefined
+        width: isVertical ? parent.width : undefined
         height: isVertical ? undefined : 8
 
         Rectangle{
