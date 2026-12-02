@@ -71,8 +71,8 @@ Item{
         color: "#313244"
         radius: 4
         anchors{
-          left: isVertical ? parent.left : iconDisplay.right
-          right: isVertical ? parent.right : percentDisplay.left
+          left: isVertical ? undefined : iconDisplay.right
+          right: isVertical ? undefined : percentDisplay.left
           top: isVertical ? iconDisplay.bottom : undefined
           bottom: isVertical ? percentDisplay.top : undefined
           verticalCenter: isVertical ? undefined : parent.verticalCenter

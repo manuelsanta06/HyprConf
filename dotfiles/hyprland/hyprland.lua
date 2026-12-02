@@ -39,6 +39,7 @@ end)
 
 -- LOOK AND FEEL
 hl.config({
+  binds={allow_pin_fullscreen=true},
   general={
     gaps_in=5,
     gaps_out=2,
