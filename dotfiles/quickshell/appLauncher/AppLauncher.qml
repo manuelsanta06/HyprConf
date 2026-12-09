@@ -71,7 +71,7 @@ ShellRoot{
       return
     }
     
-    let url = "https://www.google.com/search?q=" + encodeURIComponent(query)
+    let url = "https://www.duckduckgo.com/search?q=" + encodeURIComponent(query)
 
     resultsList.model = [{
       name: 'Web search: "' + query + '"',
