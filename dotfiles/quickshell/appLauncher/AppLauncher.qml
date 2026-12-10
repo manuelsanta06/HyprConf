@@ -11,6 +11,15 @@ import ".."
 
 
 ShellRoot{
+  MathSearch{
+    id:mathSearch
+    query:searchInput.text.trim()
+    onUpdated:{
+      resultsList.model=results
+      resultsList.currentIndex=results.length?0:-1
+    }
+  }
+
   GlobalShortcut{
     name:"launcher"
     description:"Toggle app launcher"
@@ -33,11 +42,13 @@ ShellRoot{
 
   Process{
     id:appSearcher
+    property string query:""
     command:["bombini",""]
     running:false
 
     stdout:StdioCollector{
       onStreamFinished:{
+        if(appSearcher.query!==searchInput.text.trim()||mathSearch.active)return
         let rawOutput=text.trim()
         if(rawOutput.length>0){
           try{
@@ -50,6 +61,10 @@ ShellRoot{
         }else resultsList.model=[]
       }
     }
+    onExited:{
+      const query=searchInput.text.trim()
+      if(query&&query!==appSearcher.query&&!query.startsWith("=")&&!query.startsWith("?"))debounceTimer.restart()
+    }
   }
 
   Process{
@@ -57,7 +72,11 @@ ShellRoot{
     running:false
   }
 
+  Process{id:clipboard}
+
   function handleDefaultSearch(query){
+    if(appSearcher.running)return
+    appSearcher.query=query
     appSearcher.command=["bombini",query]
     appSearcher.running=true
   }
@@ -80,28 +99,13 @@ ShellRoot{
     }]
     resultsList.currentIndex = 0
   }
-  function handleMath(expression){
-    if (expression.length===0){
-      resultsList.model=[]
-      return
-    }
-    
-    try{
-      let result=eval(expression)
-      
-      resultsList.model=[{
-        name:expression+" = "+result,
-        exec:"wl-copy '"+result+"'", 
-        icon:"/usr/share/icons/Adwaita/symbolic/legacy/accessories-calculator-symbolic.svg"
-      }]
-      resultsList.currentIndex=0
-    }catch(e){
-      resultsList.model = [{
-        name: "Keep typing...",
-        exec: "",
-        icon: "/usr/share/icons/Adwaita/symbolic/legacy/accessories-calculator-symbolic.svg"
-      }]
-    }
+  function activateResult(result){
+    if(!result)return
+    if(result.value!==undefined){
+      clipboard.exec(["wl-copy","--type","text/plain","--",result.value])
+      launcher.hide()
+      resetLauncher()
+    }else launchSelectedApp(result.exec)
   }
 
   Timer{
@@ -117,7 +121,8 @@ ShellRoot{
       }
       switch(query[0]){
         case '=':
-          handleMath(query.substring(1).trim())
+          resultsList.model=mathSearch.results
+          resultsList.currentIndex=mathSearch.results.length?0:-1
           break
         case '?':
           handleWebSearch(query.substring(1).trim())
@@ -235,10 +240,10 @@ ShellRoot{
           }
           Keys.onReturnPressed:{
             if(resultsList.count>0){
-              launchSelectedApp(resultsList.model[resultsList.currentIndex].exec)
+              activateResult(resultsList.model[resultsList.currentIndex])
             }else{
               let customCommand=searchInput.text.trim()
-              if(customCommand.length>0){
+              if(customCommand.length>0&&!customCommand.startsWith("=")&&!customCommand.startsWith("?")){
                 launchSelectedApp(customCommand +" &")
               }
             }
@@ -268,7 +273,6 @@ ShellRoot{
             
             required property var modelData
             property string appName:modelData.name
-            property string appExec:modelData.exec
             property string appIcon:modelData.icon
 
             RowLayout{
@@ -285,6 +289,8 @@ ShellRoot{
 
               Text{
                 text:appName
+                textFormat:Text.PlainText
+                elide:Text.ElideRight
                 color:appDelegate.ListView.isCurrentItem?Theme.accentFor:Theme.foreground
                 font.pixelSize:18
                 Layout.fillWidth:true
@@ -292,7 +298,10 @@ ShellRoot{
               }
             }
 
-            onClicked:launchSelectedApp(appExec)
+            ToolTip.visible:hovered
+            ToolTip.delay:500
+            ToolTip.text:appName
+            onClicked:activateResult(modelData)
           }
         }
       }

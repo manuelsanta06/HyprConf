@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+
+import json
+import os
+import re
+import resource
+import signal
+import subprocess
+import sys
+import time
+
+
+def split_top_level(text,separator):
+    parts=[]
+    stack=[]
+    quote=""
+    start=0
+    index=0
+    while index<len(text):
+        char=text[index]
+        if quote:
+            if char==quote:quote=""
+        elif char in "\"'":quote=char
+        elif char in "([{":stack.append(char)
+        elif char in ")]}":
+            if stack:stack.pop()
+        elif not stack:
+            match=re.match(separator,text[index:])
+            if match:
+                parts.append(text[start:index].strip())
+                index+=match.end()
+                start=index
+                continue
+        index+=1
+    return parts+[text[start:].strip()]
+
+
+def validate(expression):
+    if len(expression)>1024:raise ValueError("Expression is too long")
+    if any(char in expression for char in "\n\r\x00\"'`\\") or expression.startswith("/"):
+        raise ValueError("Only mathematical expressions are supported")
+    if re.search(r"\b(command|load|export|save|plot|uptime)\b",expression,re.I) or ":=" in expression:
+        raise ValueError("This function is disabled in the launcher")
+    stack=[]
+    for char in expression:
+        if char in "([{":stack.append(char)
+        elif char in ")]}":
+            if not stack or stack.pop()!={")":"(","]":"[","}":"{"}[char]:
+                raise ValueError("Keep typing…")
+    if stack or not expression or re.search(r"[+*/^=<>:,−-]\s*$",expression):
+        raise ValueError("Keep typing…")
+
+
+def limits():
+    resource.setrlimit(resource.RLIMIT_AS,(256*1024*1024,)*2)
+    resource.setrlimit(resource.RLIMIT_CPU,(1,)*2)
+    resource.setrlimit(resource.RLIMIT_FSIZE,(1024*1024,)*2)
+
+
+def calculate(expression,approximation,deadline):
+    # qalc can run commands and read files. Expose only its read-only runtime.
+    command=[
+        "bwrap","--unshare-all","--die-with-parent","--new-session",
+        "--ro-bind","/usr","/usr",
+        "--symlink","usr/bin","/bin","--symlink","usr/lib","/lib",
+        "--symlink","usr/lib","/lib64","--proc","/proc","--dev","/dev",
+        "--tmpfs","/tmp","--dir","/config","--clearenv",
+        "--setenv","HOME",os.path.expanduser("~"),
+        "--setenv","PATH","/usr/bin","--setenv","LC_ALL","C.UTF-8",
+        "--setenv","XDG_CONFIG_HOME","/config",
+        "--setenv","XDG_DATA_HOME","/config","--setenv","XDG_STATE_HOME","/config",
+        "--","/usr/bin/qalc","--defaults","--terse","--time","400",
+        "--set","save config no","--set","save definitions no",
+        "--set","precision 12","--set","decimal comma off",
+        "--set","unicode on","--set","unicode exponents 0",
+        "--set","autoconversion "+("0" if approximation=="approximate" else "1"),
+        "--set","approximation "+approximation,
+        "--set","fractions "+("off" if approximation=="approximate" else "1"),
+        "--",expression
+    ]
+    remaining=deadline-time.monotonic()
+    if remaining<=0:raise ValueError("Calculation timed out")
+    with subprocess.Popen(command,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE,text=True,start_new_session=True,preexec_fn=limits) as process:
+        try:
+            output,error=process.communicate(timeout=min(0.9,remaining))
+        except subprocess.TimeoutExpired:
+            try:os.killpg(process.pid,signal.SIGKILL)
+            except ProcessLookupError:pass
+            process.communicate()
+            raise ValueError("Calculation timed out")
+    if output.strip().lower()=="aborted":raise ValueError("Calculation timed out")
+    if process.returncode or "error:" in error.lower() or not output.strip():
+        raise ValueError("Could not calculate this expression")
+    if len(output)>8192:raise ValueError("Result is too large")
+    return output.strip()
+
+
+def results(expression):
+    validate(expression)
+    deadline=time.monotonic()+2
+    output=calculate(expression,"exact",deadline)
+    alternatives=split_top_level(output,r"\s+or\s+")
+    # Only solve() returns alternative roots; ordinary vectors and systems stay together.
+    if re.fullmatch(r"solve\s*\(.*\)",expression,re.I) and output.startswith("[") and output.endswith("]"):
+        alternatives=split_top_level(output[1:-1],r"\s{2,}|\s*[,;]\s*")
+    if len(alternatives)>12:raise ValueError("Too many solutions to display")
+    rows=[]
+    for alternative in alternatives:
+        value=alternative
+        if not re.search(r"\b(and|or|where)\b|[<>≤≥]",alternative):
+            match=re.fullmatch(r"[^\W\d]\w*\s*=\s*(.+)",alternative)
+            if match:value=match[1]
+        name=alternative
+        if not value.startswith(("[","{")) and not re.fullmatch(r"[−+-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?",value) and not re.search(r"[=<>≤≥]|\b(and|or|where)\b",value):
+            approximate=calculate(value,"approximate",deadline)
+            if approximate!=value:name+=" ≈ "+approximate
+        value=value.translate(str.maketrans({"−":"-","×":"*","÷":"/","∕":"/","√":"sqrt","π":"pi"}))
+        rows.append({"name":name,"value":value})
+    return rows
+
+
+if __name__=="__main__":
+    try:
+        response={"results":results(sys.argv[1] if len(sys.argv)==2 else "")}
+    except FileNotFoundError:
+        response={"error":"Install libqalculate and bubblewrap"}
+    except ValueError as error:
+        response={"error":str(error)}
+    print(json.dumps(response,ensure_ascii=False))
