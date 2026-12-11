@@ -110,6 +110,14 @@ Item{
       onPositionChanged:(mouse)=>{
         if(mouse.buttons&Qt.LeftButton)root.requestLevel(mouse);
       }
+
+      onWheel:(wheel)=>{
+        if(!wheel.angleDelta.y){wheel.accepted=false;return;}
+        const step=(wheel.modifiers&Qt.ShiftModifier)?0.01:0.05;
+        const level=root.level+wheel.angleDelta.y/120*step;
+        root.levelRequested(Math.max(0,Math.min(1,level)));
+        wheel.accepted=true;
+      }
     }
   }
 }
