@@ -5,7 +5,6 @@ import QtQuick.Controls
 import Quickshell.Io
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Widgets
 import "../components"
 import ".."
 
@@ -56,7 +55,7 @@ ShellRoot{
             resultsList.model=results
             resultsList.currentIndex=0
           }catch(e){
-            console.log("Error parseando JSON:",e)
+            console.log("Error parsing JSON:",e)
           }
         }else resultsList.model=[]
       }
@@ -250,59 +249,11 @@ ShellRoot{
           }
         }
 
-        ListView{
+        SearchResults{
           id:resultsList
           Layout.fillWidth:true
           Layout.fillHeight:true
-          spacing:5
-          clip:true
-          model:[]
-          
-          highlightMoveDuration:150
-          highlight:Rectangle{color:Theme.accent;radius:8}
-
-          delegate:ItemDelegate{
-            id:appDelegate
-            width:resultsList.width
-            height:50
-            
-            background:Rectangle{
-              color:"#32343e7f"
-              radius:8
-            }
-            
-            required property var modelData
-            property string appName:modelData.name
-            property string appIcon:modelData.icon
-
-            RowLayout{
-              anchors.fill:parent
-              anchors.leftMargin:18
-              anchors.rightMargin:18
-              spacing:15
-
-              IconImage{
-                implicitSize:28
-                source:Quickshell.iconPath(appIcon,"archlinux-logo")
-                Layout.alignment:Qt.AlignVCenter
-              }
-
-              Text{
-                text:appName
-                textFormat:Text.PlainText
-                elide:Text.ElideRight
-                color:appDelegate.ListView.isCurrentItem?Theme.accentFor:Theme.foreground
-                font.pixelSize:18
-                Layout.fillWidth:true
-                Layout.alignment:Qt.AlignVCenter
-              }
-            }
-
-            ToolTip.visible:hovered
-            ToolTip.delay:500
-            ToolTip.text:appName
-            onClicked:activateResult(modelData)
-          }
+          onActivated:result=>activateResult(result)
         }
       }
     }
