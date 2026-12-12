@@ -117,13 +117,13 @@ for source in "${sources[@]}"; do
       mime_type="${download_info#*$'\n'}"
       download_name="$(basename -- "$download_name")"
       [[ -n "$download_name" ]] || download_name="downloaded_file"
+      downloaded_file="$download_dir/$download_name"
 
       if [[ "$download_name" != *.* ]]; then
         extension="$(mime_extension "${mime_type%%;*}")"
         download_name+="$extension"
       fi
 
-      downloaded_file="$download_dir/$download_name"
       destination="$(unique_destination "$download_name")"
       if [[ -f "$downloaded_file" ]] && mv -- "$downloaded_file" "$destination"; then
         success_count=$((success_count+1))
