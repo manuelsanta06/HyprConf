@@ -261,6 +261,12 @@ ShellRoot{
           onTextEdited:{
             debounceTimer.restart()
           }
+          Keys.onPressed:event=>{
+            if(root.wallpaperMode&&event.key===Qt.Key_Space&&event.modifiers===Qt.ControlModifier){
+              if(!event.isAutoRepeat)wallpaperPicker.togglePreview()
+              event.accepted=true
+            }
+          }
           Keys.onEscapePressed:{
             launcher.hide()
             resetLauncher()

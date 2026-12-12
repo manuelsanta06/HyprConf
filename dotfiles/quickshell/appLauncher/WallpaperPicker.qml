@@ -13,6 +13,7 @@ Item{
   property string query:""
   property string monitor:""
   property bool active:false
+  property bool previewing:false
   property var catalog:({files:[],folders:[],current:{}})
   property string error:""
   property int folderIndex:-1
@@ -41,6 +42,7 @@ Item{
 
   onActiveChanged:{
     folderIndex=-1
+    previewing=false
     if(active&&!listing.running)listing.running=true
   }
   onQueryChanged:folderIndex=-1
@@ -62,6 +64,12 @@ Item{
   function toggleFolders(){
     if(folderIndex>=0)folderIndex=-1
     else if(folders.length)selectFolder(0)
+  }
+
+  function togglePreview(){
+    if(!previewing&&(grid.currentIndex<0||!files.length))return
+    previewing=!previewing
+    folderIndex=-1
   }
 
   function moveSelection(offset){
@@ -153,6 +161,7 @@ Item{
 
     GridView{
       id:grid
+      visible:!root.previewing||count===0
       Layout.fillWidth:true
       Layout.fillHeight:true
       model:root.files
@@ -231,6 +240,26 @@ Item{
         color:Theme.accentAlt
         font.pixelSize:16
         textFormat:Text.PlainText
+      }
+    }
+
+    Image{
+      Layout.fillWidth:true
+      Layout.fillHeight:true
+      Layout.preferredWidth:0
+      Layout.preferredHeight:0
+      visible:root.previewing&&grid.count>0
+      source:visible&&grid.currentIndex>=0&&grid.currentIndex<root.files.length?
+        root.files[grid.currentIndex].url:""
+      sourceSize.width:Math.max(1,Math.ceil(width))
+      sourceSize.height:Math.max(1,Math.ceil(height))
+      fillMode:Image.PreserveAspectFit
+      asynchronous:true
+
+      MouseArea{
+        anchors.fill:parent
+        onClicked:if(grid.currentIndex>=0&&grid.currentIndex<root.files.length)
+          root.activated(root.files[grid.currentIndex].path)
       }
     }
 
