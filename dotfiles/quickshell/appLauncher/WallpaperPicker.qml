@@ -53,7 +53,8 @@ Item{
   })
 
   function selectFolder(index){
-    folderIndex=Math.max(0,Math.min(folders.length-1,index))
+    folderIndex=Math.max(0,Math.min(folders.length,index))
+    if(folderIndex===folders.length)return
     const button=folderButtons.itemAt(folderIndex)
     if(!button)return
     if(button.x<folderStrip.contentX)folderStrip.contentX=button.x
@@ -63,7 +64,7 @@ Item{
 
   function toggleFolders(){
     if(folderIndex>=0)folderIndex=-1
-    else if(folders.length)selectFolder(0)
+    else selectFolder(0)
   }
 
   function togglePreview(){
@@ -78,7 +79,7 @@ Item{
       else if(offset>0)folderIndex=-1
       return
     }
-    if(offset===-4&&grid.currentIndex<4&&folders.length){
+    if(offset===-4&&grid.currentIndex<4){
       selectFolder(0)
       return
     }
@@ -88,7 +89,8 @@ Item{
   }
 
   function activateSelection(){
-    if(folderIndex>=0)queryRequested("@"+folders[folderIndex].path)
+    if(folderIndex===folders.length)activated(search)
+    else if(folderIndex>=0)queryRequested("@"+folders[folderIndex].path)
     else if(grid.currentIndex>=0&&grid.currentIndex<files.length)activated(files[grid.currentIndex].path)
   }
 
@@ -111,50 +113,81 @@ Item{
     anchors.fill:parent
     spacing:8
 
-    Flickable{
-      id:folderStrip
+    RowLayout{
       Layout.fillWidth:true
-      Layout.preferredHeight:34
-      visible:root.folders.length>0
-      contentWidth:folderRow.width
-      contentHeight:height
-      flickableDirection:Flickable.HorizontalFlick
-      boundsBehavior:Flickable.StopAtBounds
-      clip:true
+      Layout.minimumHeight:34
+      Layout.maximumHeight:34
+      spacing:8
 
-      Row{
-        id:folderRow
-        height:parent.height
-        spacing:6
+      Flickable{
+        id:folderStrip
+        Layout.fillWidth:true
+        Layout.fillHeight:true
+        contentWidth:folderRow.width
+        contentHeight:height
+        flickableDirection:Flickable.HorizontalFlick
+        boundsBehavior:Flickable.StopAtBounds
+        clip:true
 
-        Repeater{
-          id:folderButtons
-          model:root.folders
-          delegate:Button{
-            id:folderButton
-            required property var modelData
-            required property int index
-            readonly property bool selected:root.folderIndex===index
-            height:34
-            leftPadding:12
-            rightPadding:12
-            focusPolicy:Qt.NoFocus
-            text:modelData.name
-            onClicked:root.queryRequested("@"+modelData.path)
+        Row{
+          id:folderRow
+          height:parent.height
+          spacing:6
 
-            contentItem:Text{
-              text:folderButton.text
-              textFormat:Text.PlainText
-              color:folderButton.selected?Theme.accentFor:Theme.accentAlt
-              font.pixelSize:13
-              verticalAlignment:Text.AlignVCenter
-            }
-            background:Rectangle{
-              color:folderButton.selected?Theme.accent:
-                folderButton.hovered?Qt.lighter(Theme.background,1.6):Qt.lighter(Theme.background,1.25)
-              radius:8
+          Repeater{
+            id:folderButtons
+            model:root.folders
+            delegate:Button{
+              id:folderButton
+              required property var modelData
+              required property int index
+              readonly property bool selected:root.folderIndex===index
+              height:34
+              leftPadding:12
+              rightPadding:12
+              focusPolicy:Qt.NoFocus
+              text:modelData.name
+              onClicked:root.queryRequested("@"+modelData.path)
+
+              contentItem:Text{
+                text:folderButton.text
+                textFormat:Text.PlainText
+                color:folderButton.selected?Theme.accentFor:Theme.accentAlt
+                font.pixelSize:13
+                verticalAlignment:Text.AlignVCenter
+              }
+              background:Rectangle{
+                color:folderButton.selected?Theme.accent:
+                  folderButton.hovered?Qt.lighter(Theme.background,1.6):Qt.lighter(Theme.background,1.25)
+                radius:8
+              }
             }
           }
+        }
+      }
+
+      Button{
+        id:randomButton
+        readonly property bool selected:root.folderIndex===root.folders.length
+        Layout.preferredWidth:38
+        Layout.preferredHeight:34
+        focusPolicy:Qt.NoFocus
+        onClicked:root.activated(root.search)
+        ToolTip.visible:hovered
+        ToolTip.delay:500
+        ToolTip.text:"Random wallpaper"
+
+        contentItem:Text{
+          text:"⚄"
+          font.pixelSize:22
+          color:randomButton.selected?Theme.accentFor:Theme.accentAlt
+          horizontalAlignment:Text.AlignHCenter
+          verticalAlignment:Text.AlignVCenter
+        }
+        background:Rectangle{
+          color:randomButton.selected?Theme.accent:
+            randomButton.hovered?Qt.lighter(Theme.background,1.6):Qt.lighter(Theme.background,1.25)
+          radius:8
         }
       }
     }
