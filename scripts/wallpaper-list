@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+
+from pathlib import Path
+import subprocess
+import json
+import os
+import re
+
+
+root=Path.home()/"resources/wallpapers"
+files=[]
+folders=[]
+current={}
+error=""
+
+try:
+    if not root.is_dir():
+        raise OSError("Wallpaper directory not found")
+    for directory,children,names in os.walk(root):
+        children.sort(key=str.casefold)
+        relative=Path(directory).relative_to(root).as_posix()
+        if relative!=".":
+            folders.append(relative+"/")
+        for name in sorted(names,key=str.casefold):
+            path=Path(directory)/name
+            if path.suffix.lower() in {".jpg",".jpeg",".png",".webp",".gif"} and path.is_file():
+                files.append({"path":path.relative_to(root).as_posix(),"url":path.as_uri()})
+except OSError as exception:
+    error=str(exception)
+
+try:
+    output=subprocess.run(["awww","query"],capture_output=True,text=True,timeout=2,check=True).stdout
+    for line in output.splitlines():
+        match=re.match(r"^:?\s*([^:]+):.*?currently displaying: image: (.*)$",line)
+        if match:
+            current[match[1]]=os.path.relpath(match[2],root)
+except (OSError,subprocess.SubprocessError):
+    pass
+
+print(json.dumps({"files":files,"folders":folders,"current":current,"error":error}))

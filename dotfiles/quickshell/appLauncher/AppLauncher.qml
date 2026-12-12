@@ -10,6 +10,10 @@ import ".."
 
 
 ShellRoot{
+  id:root
+  readonly property bool wallpaperMode:searchInput.text.trim().startsWith("@")
+  property string targetMonitor:""
+
   MathSearch{
     id:mathSearch
     query:searchInput.text.trim()
@@ -23,6 +27,11 @@ ShellRoot{
     name:"launcher"
     description:"Toggle app launcher"
     onPressed:{
+      if(launcher.state!=="visible"){
+        root.targetMonitor=Hyprland.focusedMonitor?Hyprland.focusedMonitor.name:launcherWindow.screen.name
+        const screen=Quickshell.screens.find(screen=>screen.name===root.targetMonitor)
+        if(screen)launcherWindow.screen=screen
+      }
       launcher.toggle()
       if(launcher.state==="visible")Qt.callLater(function(){searchInput.forceActiveFocus()})
     }
@@ -47,7 +56,7 @@ ShellRoot{
 
     stdout:StdioCollector{
       onStreamFinished:{
-        if(appSearcher.query!==searchInput.text.trim()||mathSearch.active)return
+        if(appSearcher.query!==searchInput.text.trim()||mathSearch.active||root.wallpaperMode)return
         let rawOutput=text.trim()
         if(rawOutput.length>0){
           try{
@@ -62,7 +71,7 @@ ShellRoot{
     }
     onExited:{
       const query=searchInput.text.trim()
-      if(query&&query!==appSearcher.query&&!query.startsWith("=")&&!query.startsWith("?"))debounceTimer.restart()
+      if(query&&query!==appSearcher.query&&!query.startsWith("=")&&!query.startsWith("?")&&!root.wallpaperMode)debounceTimer.restart()
     }
   }
 
@@ -72,6 +81,32 @@ ShellRoot{
   }
 
   Process{id:clipboard}
+
+  Process{
+    id:wallpaperSetter
+    stderr:StdioCollector{
+      onStreamFinished:if(text.trim())console.warn("Wallpaper:",text.trim())
+    }
+  }
+
+  function applyWallpaper(path){
+    if(wallpaperSetter.running)return
+    wallpaperSetter.command=["rWallpaper.sh",path,targetMonitor]
+    wallpaperSetter.running=true
+    launcher.hide()
+    resetLauncher()
+  }
+
+  function activateSelection(){
+    if(wallpaperMode){
+      wallpaperPicker.activateSelection()
+    }else if(resultsList.count>0){
+      activateResult(resultsList.model[resultsList.currentIndex])
+    }else{
+      const command=searchInput.text.trim()
+      if(command&&!command.startsWith("=")&&!command.startsWith("?"))launchSelectedApp(command+" &")
+    }
+  }
 
   function handleDefaultSearch(query){
     if(appSearcher.running)return
@@ -119,6 +154,9 @@ ShellRoot{
         return
       }
       switch(query[0]){
+        case '@':
+          resultsList.model=[]
+          break
         case '=':
           resultsList.model=mathSearch.results
           resultsList.currentIndex=mathSearch.results.length?0:-1
@@ -173,8 +211,8 @@ ShellRoot{
       position:"top"
       keepOpen:true
       backgroundColor:Theme.background
-      width:520
-      height:85+Math.min(resultsList.count*55,500)
+      width:root.wallpaperMode?launcherWindow.screen.width/2:520
+      height:root.wallpaperMode?launcherWindow.screen.height/2:85+Math.min(resultsList.count*55,500)
 
       anchors.top: parent.top
       anchors.horizontalCenter: parent.horizontalCenter
@@ -228,32 +266,57 @@ ShellRoot{
             resetLauncher()
           }
           Keys.onUpPressed:{
-            if(resultsList.count>0){
+            if(root.wallpaperMode)wallpaperPicker.moveSelection(-4)
+            else if(resultsList.count>0){
               resultsList.decrementCurrentIndex()
             }
           }
           Keys.onDownPressed:{
-            if(resultsList.count>0){
+            if(root.wallpaperMode)wallpaperPicker.moveSelection(4)
+            else if(resultsList.count>0){
               resultsList.incrementCurrentIndex()
             }
           }
-          Keys.onReturnPressed:{
-            if(resultsList.count>0){
-              activateResult(resultsList.model[resultsList.currentIndex])
-            }else{
-              let customCommand=searchInput.text.trim()
-              if(customCommand.length>0&&!customCommand.startsWith("=")&&!customCommand.startsWith("?")){
-                launchSelectedApp(customCommand +" &")
-              }
-            }
+          Keys.onLeftPressed:event=>{
+            if(root.wallpaperMode&&event.modifiers===Qt.NoModifier)wallpaperPicker.moveSelection(-1)
+            else event.accepted=false
           }
+          Keys.onRightPressed:event=>{
+            if(root.wallpaperMode&&event.modifiers===Qt.NoModifier)wallpaperPicker.moveSelection(1)
+            else event.accepted=false
+          }
+          Keys.onTabPressed:event=>{
+            if(root.wallpaperMode)wallpaperPicker.toggleFolders()
+            else event.accepted=false
+          }
+          Keys.onBacktabPressed:event=>{
+            if(root.wallpaperMode)wallpaperPicker.toggleFolders()
+            else event.accepted=false
+          }
+          Keys.onReturnPressed:activateSelection()
         }
 
         SearchResults{
           id:resultsList
+          visible:!root.wallpaperMode
           Layout.fillWidth:true
           Layout.fillHeight:true
           onActivated:result=>activateResult(result)
+        }
+
+        WallpaperPicker{
+          id:wallpaperPicker
+          Layout.fillWidth:true
+          Layout.fillHeight:true
+          visible:root.wallpaperMode
+          active:root.wallpaperMode&&launcher.state==="visible"
+          query:searchInput.text.trim()
+          monitor:root.targetMonitor
+          onQueryRequested:query=>{
+            searchInput.text=query
+            searchInput.forceActiveFocus()
+          }
+          onActivated:path=>applyWallpaper(path)
         }
       }
     }
