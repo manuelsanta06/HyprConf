@@ -217,10 +217,17 @@ ShellRoot{
       anchors.top: parent.top
       anchors.horizontalCenter: parent.horizontalCenter
 
+      Behavior on width{
+        NumberAnimation{
+          duration:300
+          easing.type:Easing.OutCubic
+        }
+      }
+
       Behavior on height{
         NumberAnimation{
           duration:300
-          easing.type:Easing.OutQuad
+          easing.type:Easing.OutCubic
         }
       }
 
@@ -302,27 +309,37 @@ ShellRoot{
           Keys.onReturnPressed:activateSelection()
         }
 
-        SearchResults{
-          id:resultsList
-          visible:!root.wallpaperMode
+        Item{
           Layout.fillWidth:true
           Layout.fillHeight:true
-          onActivated:result=>activateResult(result)
-        }
+          clip:true
 
-        WallpaperPicker{
-          id:wallpaperPicker
-          Layout.fillWidth:true
-          Layout.fillHeight:true
-          visible:root.wallpaperMode
-          active:root.wallpaperMode&&launcher.state==="visible"
-          query:searchInput.text.trim()
-          monitor:root.targetMonitor
-          onQueryRequested:query=>{
-            searchInput.text=query
-            searchInput.forceActiveFocus()
+          SearchResults{
+            id:resultsList
+            anchors.fill:parent
+            opacity:root.wallpaperMode?0:1
+            visible:opacity>0
+            enabled:!root.wallpaperMode
+            onActivated:result=>activateResult(result)
+            Behavior on opacity{NumberAnimation{duration:150}}
           }
-          onActivated:path=>applyWallpaper(path)
+
+          WallpaperPicker{
+            id:wallpaperPicker
+            anchors.fill:parent
+            opacity:root.wallpaperMode?1:0
+            visible:opacity>0
+            enabled:root.wallpaperMode
+            active:root.wallpaperMode&&launcher.state==="visible"
+            query:searchInput.text.trim()
+            monitor:root.targetMonitor
+            onQueryRequested:query=>{
+              searchInput.text=query
+              searchInput.forceActiveFocus()
+            }
+            onActivated:path=>applyWallpaper(path)
+            Behavior on opacity{NumberAnimation{duration:150}}
+          }
         }
       }
     }

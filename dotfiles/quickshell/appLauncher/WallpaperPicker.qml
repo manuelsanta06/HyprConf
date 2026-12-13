@@ -192,120 +192,204 @@ Item{
       }
     }
 
-    GridView{
-      id:grid
-      visible:!root.previewing||count===0
+    Item{
+      id:galleryArea
       Layout.fillWidth:true
       Layout.fillHeight:true
-      model:root.files
-      cellWidth:width/4
-      cellHeight:cellWidth*9/16+10
       clip:true
-      boundsBehavior:Flickable.StopAtBounds
-      keyNavigationEnabled:false
-      ScrollBar.vertical:ScrollBar{policy:ScrollBar.AsNeeded}
 
-      delegate:Item{
-        id:tile
-        required property var modelData
-        required property int index
-        width:grid.cellWidth
-        height:grid.cellHeight
+      GridView{
+        id:grid
+        anchors.fill:parent
+        opacity:root.previewing&&count>0?0:1
+        visible:opacity>0
+        enabled:!root.previewing
+        Behavior on opacity{NumberAnimation{duration:260;easing.type:Easing.OutCubic}}
+        model:root.files
+        cellWidth:width/4
+        cellHeight:cellWidth*9/16+10
+        clip:true
+        boundsBehavior:Flickable.StopAtBounds
+        keyNavigationEnabled:false
+        ScrollBar.vertical:ScrollBar{policy:ScrollBar.AsNeeded}
 
-        Rectangle{
-          anchors.fill:parent
-          anchors.margins:4
-          color:"transparent"
-          radius:10
-          border.width:2
-          border.color:root.folderIndex<0&&tile.GridView.isCurrentItem?Theme.accent:"transparent"
-
-          ClippingRectangle{
-            anchors.fill:parent
-            anchors.margins:4
-            radius:6
-            color:Qt.lighter(Theme.background,1.4)
-
-            Image{
-              anchors.fill:parent
-              source:tile.modelData.url
-              sourceSize.width:480
-              sourceSize.height:270
-              fillMode:Image.PreserveAspectCrop
-              asynchronous:true
-            }
-          }
+        delegate:Item{
+          id:tile
+          required property var modelData
+          required property int index
+          width:grid.cellWidth
+          height:grid.cellHeight
 
           Rectangle{
-            anchors.top:parent.top
-            anchors.right:parent.right
-            anchors.margins:10
-            width:20
-            height:20
+            anchors.fill:parent
+            anchors.margins:4
+            color:"transparent"
             radius:10
-            color:Theme.accent
-            visible:root.catalog.current[root.monitor]===tile.modelData.path
+            border.width:2
+            border.color:root.folderIndex<0&&tile.GridView.isCurrentItem?Theme.accent:"transparent"
 
-            Text{
-              anchors.centerIn:parent
-              text:"✓"
-              color:Theme.accentFor
-              font.pixelSize:13
+            ClippingRectangle{
+              anchors.fill:parent
+              anchors.margins:4
+              radius:6
+              color:Qt.lighter(Theme.background,1.4)
+
+              Image{
+                anchors.fill:parent
+                source:tile.modelData.url
+                sourceSize.width:480
+                sourceSize.height:270
+                fillMode:Image.PreserveAspectCrop
+                asynchronous:true
+              }
+            }
+
+            Rectangle{
+              anchors.top:parent.top
+              anchors.right:parent.right
+              anchors.margins:10
+              width:20
+              height:20
+              radius:10
+              color:Theme.accent
+              visible:root.catalog.current[root.monitor]===tile.modelData.path
+
+              Text{
+                anchors.centerIn:parent
+                text:"✓"
+                color:Theme.accentFor
+                font.pixelSize:13
+              }
             }
           }
+
+          MouseArea{
+            anchors.fill:parent
+            hoverEnabled:true
+            onEntered:{
+              root.folderIndex=-1
+              grid.currentIndex=tile.index
+            }
+            onClicked:root.activated(tile.modelData.path)
+          }
+        }
+
+        Text{
+          anchors.centerIn:parent
+          visible:grid.count===0
+          text:listing.running?"Loading wallpapers…":root.error||"No wallpapers found"
+          color:Theme.accentAlt
+          font.pixelSize:16
+          textFormat:Text.PlainText
+        }
+      }
+
+      ClippingRectangle{
+        id:preview
+        readonly property real imageRatio:fullImage.implicitHeight>0?fullImage.implicitWidth/fullImage.implicitHeight:16/9
+        readonly property real fittedWidth:Math.min(galleryArea.width,galleryArea.height*imageRatio)
+        readonly property real fittedHeight:Math.min(galleryArea.height,galleryArea.width/imageRatio)
+        x:(grid.currentIndex%4)*grid.cellWidth+8
+        y:Math.floor(grid.currentIndex/4)*grid.cellHeight-grid.contentY+8
+        width:Math.max(1,grid.cellWidth-16)
+        height:Math.max(1,grid.cellHeight-16)
+        radius:6
+        color:"transparent"
+        visible:(root.previewing&&grid.count>0)||previewAnimation.running
+        enabled:root.previewing&&grid.count>0
+
+        states:State{
+          name:"large"
+          when:root.previewing&&grid.count>0
+          PropertyChanges{
+            target:preview
+            x:(galleryArea.width-preview.fittedWidth)/2
+            y:(galleryArea.height-preview.fittedHeight)/2
+            width:preview.fittedWidth
+            height:preview.fittedHeight
+            radius:0
+          }
+        }
+        transitions:Transition{
+          NumberAnimation{
+            id:previewAnimation
+            properties:"x,y,width,height,radius"
+            duration:260
+            easing.type:Easing.OutCubic
+          }
+        }
+
+        Image{
+          id:fullImage
+          anchors.fill:parent
+          source:(root.active||previewAnimation.running)&&grid.currentIndex>=0&&grid.currentIndex<root.files.length?
+            root.files[grid.currentIndex].url:""
+          sourceSize.width:Math.max(1,Math.ceil(galleryArea.width))
+          sourceSize.height:Math.max(1,Math.ceil(galleryArea.height))
+          fillMode:Image.PreserveAspectCrop
+          asynchronous:true
         }
 
         MouseArea{
           anchors.fill:parent
-          hoverEnabled:true
-          onEntered:{
-            root.folderIndex=-1
-            grid.currentIndex=tile.index
-          }
-          onClicked:root.activated(tile.modelData.path)
+          onClicked:if(grid.currentIndex>=0&&grid.currentIndex<root.files.length)
+            root.activated(root.files[grid.currentIndex].path)
         }
       }
+    }
+
+    RowLayout{
+      Layout.fillWidth:true
+      Layout.minimumHeight:24
+      Layout.maximumHeight:24
+      spacing:16
 
       Text{
-        anchors.centerIn:parent
-        visible:grid.count===0
-        text:listing.running?"Loading wallpapers…":root.error||"No wallpapers found"
+        Layout.fillWidth:true
+        Layout.minimumWidth:0
+        leftPadding:4
+        text:grid.currentIndex>=0&&grid.currentIndex<root.files.length?root.files[grid.currentIndex].path:""
         color:Theme.accentAlt
-        font.pixelSize:16
+        font.pixelSize:13
         textFormat:Text.PlainText
+        elide:Text.ElideMiddle
       }
-    }
 
-    Image{
-      Layout.fillWidth:true
-      Layout.fillHeight:true
-      Layout.preferredWidth:0
-      Layout.preferredHeight:0
-      visible:root.previewing&&grid.count>0
-      source:visible&&grid.currentIndex>=0&&grid.currentIndex<root.files.length?
-        root.files[grid.currentIndex].url:""
-      sourceSize.width:Math.max(1,Math.ceil(width))
-      sourceSize.height:Math.max(1,Math.ceil(height))
-      fillMode:Image.PreserveAspectFit
-      asynchronous:true
+      Row{
+        spacing:12
 
-      MouseArea{
-        anchors.fill:parent
-        onClicked:if(grid.currentIndex>=0&&grid.currentIndex<root.files.length)
-          root.activated(root.files[grid.currentIndex].path)
+        Repeater{
+          model:[
+            {key:"↑↓←→",action:"navigate"},
+            {key:"Tab",action:"categories"},
+            {key:"Ctrl+Space",action:"toggle big image"},
+            {key:"↵",action:"apply"},
+            {key:"Esc",action:"close"}
+          ]
+          delegate:Row{
+            id:hint
+            required property var modelData
+            height:24
+            spacing:4
+
+            Text{
+              height:parent.height
+              text:hint.modelData.key
+              color:Theme.foreground
+              font.pixelSize:10
+              font.bold:true
+              verticalAlignment:Text.AlignVCenter
+            }
+            Text{
+              height:parent.height
+              text:hint.modelData.action
+              color:Theme.accentAlt
+              font.pixelSize:11
+              verticalAlignment:Text.AlignVCenter
+            }
+          }
+        }
       }
-    }
-
-    Text{
-      Layout.fillWidth:true
-      Layout.preferredHeight:24
-      leftPadding:4
-      text:grid.currentIndex>=0&&grid.currentIndex<root.files.length?root.files[grid.currentIndex].path:""
-      color:Theme.accentAlt
-      font.pixelSize:13
-      textFormat:Text.PlainText
-      elide:Text.ElideMiddle
-      verticalAlignment:Text.AlignVCenter
     }
   }
 }
