@@ -17,6 +17,7 @@ return function(config)
   hl.bind(mainMod.." + W", hl.dsp.exec_cmd(terminal..' -d "$(scd-path)"'))
 
   hl.bind(mainMod.." + SPACE", hl.dsp.global("quickshell:launcher"))
+  hl.bind(mainMod.." + SHIFT + SPACE", hl.dsp.global("quickshell:wallpapers"))
 
   hl.bind(mainMod.." + B", hl.dsp.exec_cmd(terminal..' --class "terminal-monitor" -o background_opacity=0.5 -e btop -l -p 2'))
 

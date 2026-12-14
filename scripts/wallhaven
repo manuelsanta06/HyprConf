@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+
+import argparse
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import secrets
+import shutil
+import subprocess
+import tempfile
+import time
+from urllib.error import HTTPError,URLError
+from urllib.parse import urlencode
+from urllib.request import Request,urlopen
+
+
+base=Path.home()/"resources/wallpapers"
+cache=Path(os.environ.get("XDG_CACHE_HOME",Path.home()/".cache"))/"quickshell/wallhaven"
+
+
+def request(url):
+    return urlopen(Request(url,headers={"User-Agent":"Quickshell wallpaper picker"}),timeout=20)
+
+
+def metadata_path(identifier):
+    return cache/"images"/(identifier+".json")
+
+
+def read_json(path):
+    try:
+        return json.loads(path.read_text())
+    except (OSError,ValueError):
+        return None
+
+
+def write_json(path,value):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    temporary=path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        temporary.write_text(json.dumps(value))
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def search(args):
+    params={"q":args.query,"page":args.page,"categories":"111","purity":"100","sorting":"random",
+        "seed":args.seed or secrets.token_hex(3)}
+    if not args.any_ratio:
+        ratios=[(16,9),(16,10),(21,9),(32,9),(48,9),(9,16),(10,16),(9,18),(1,1),(3,2),(4,3),(5,4)]
+        width,height=min(ratios,key=lambda pair:abs(math.log((pair[0]/pair[1])/(args.width/args.height))))
+        if abs(math.log((width/height)/(args.width/args.height)))>0.04:
+            divisor=math.gcd(args.width,args.height)
+            width,height=args.width//divisor,args.height//divisor
+        params["ratios"]=f"{width}x{height}"
+    encoded=urlencode(params)
+    cached=cache/"search"/(hashlib.sha256(encoded.encode()).hexdigest()+".json")
+    if cached.exists() and time.time()-cached.stat().st_mtime<300:
+        result=read_json(cached)
+        if result is not None:
+            return result
+    with request("https://wallhaven.cc/api/v1/search?"+encoded) as response:
+        payload=json.load(response)
+    rows=[]
+    for image in payload["data"]:
+        identifier=image["id"]
+        if not re.fullmatch(r"[a-z0-9]{6}",identifier) or image["purity"]!="sfw":
+            continue
+        extension=Path(image["path"]).suffix.lower()
+        if extension not in {".jpg",".jpeg",".png",".webp"}:
+            continue
+        rows.append({"id":identifier,"path":f"wallhaven-{identifier}{extension}",
+            "url":image["thumbs"]["large"],"preview":image["thumbs"]["original"],
+            "width":image["dimension_x"],"height":image["dimension_y"]})
+        write_json(metadata_path(identifier),image)
+    result={"results":rows,"page":payload["meta"]["current_page"],"lastPage":payload["meta"]["last_page"]}
+    write_json(cached,result)
+    return result
+
+
+def download(args):
+    if not re.fullmatch(r"[a-z0-9]{6}",args.id):
+        raise ValueError("Invalid wallpaper ID")
+    directory=(base/args.directory).resolve()
+    if not directory.is_relative_to(base.resolve()):
+        raise ValueError("Download directory must be inside wallpapers")
+    image=read_json(metadata_path(args.id))
+    if image is None:
+        with request("https://wallhaven.cc/api/v1/w/"+args.id) as response:
+            image=json.load(response)["data"]
+    if image["purity"]!="sfw":
+        raise ValueError("Only SFW wallpapers are enabled")
+    extension=Path(image["path"]).suffix.lower()
+    if extension not in {".jpg",".jpeg",".png",".webp"}:
+        raise ValueError("Unsupported image format")
+    width,height=image["dimension_x"],image["dimension_y"]
+    scale=min(1,args.width/width,args.height/height) if args.width and args.height else 1
+    target_width,target_height=max(1,int(width*scale+0.5)),max(1,int(height*scale+0.5))
+    resized=(target_width,target_height)!=(width,height)
+    suffix=f"-{target_width}x{target_height}" if resized else ""
+    destination=directory/f"wallhaven-{args.id}{suffix}{extension}"
+    directory.mkdir(parents=True,exist_ok=True)
+    if destination.exists():
+        return {"path":destination.relative_to(base.resolve()).as_posix()}
+    with tempfile.TemporaryDirectory(prefix="wallhaven-") as temporary:
+        original=Path(temporary)/("original"+extension)
+        with request(image["path"]) as response,original.open("wb") as output:
+            if not response.headers.get_content_type().startswith("image/"):
+                raise ValueError("Wallhaven did not return an image")
+            shutil.copyfileobj(response,output)
+        processed=Path(temporary)/("processed"+extension)
+        if resized:
+            subprocess.run(["magick",str(original),"-resize",f"{target_width}x{target_height}>",str(processed)],
+                check=True,capture_output=True,timeout=60)
+        else:
+            processed=original
+        handle,temporary_path=tempfile.mkstemp(prefix=".wallhaven-",suffix=".tmp",dir=directory)
+        try:
+            with os.fdopen(handle,"wb") as output,processed.open("rb") as source:
+                shutil.copyfileobj(source,output)
+            try:
+                os.link(temporary_path,destination)
+            except FileExistsError:
+                pass
+        finally:
+            os.unlink(temporary_path)
+    return {"path":destination.relative_to(base.resolve()).as_posix()}
+
+
+parser=argparse.ArgumentParser(description="Search and download wallpapers from Wallhaven")
+commands=parser.add_subparsers(dest="command",required=True)
+search_parser=commands.add_parser("search")
+search_parser.add_argument("query")
+search_parser.add_argument("--page",type=int,default=1)
+search_parser.add_argument("--width",type=int,default=1920)
+search_parser.add_argument("--height",type=int,default=1080)
+search_parser.add_argument("--any-ratio",action="store_true")
+search_parser.add_argument("--seed")
+download_parser=commands.add_parser("download")
+download_parser.add_argument("id")
+download_parser.add_argument("directory")
+download_parser.add_argument("--width",type=int,default=0)
+download_parser.add_argument("--height",type=int,default=0)
+args=parser.parse_args()
+try:
+    if args.width<0 or args.height<0 or (args.command=="search" and (not args.width or not args.height or args.page<1)):
+        raise ValueError("Invalid dimensions or page")
+    print(json.dumps(search(args) if args.command=="search" else download(args)))
+except HTTPError as error:
+    message="Wallhaven rate limit reached. Try again shortly." if error.code==429 else f"Wallhaven returned HTTP {error.code}"
+    print(json.dumps({"error":message}))
+except (OSError,URLError,ValueError,KeyError,subprocess.SubprocessError) as error:
+    print(json.dumps({"error":str(error) or "Could not contact Wallhaven"}))

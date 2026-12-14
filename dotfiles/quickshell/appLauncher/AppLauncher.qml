@@ -13,6 +13,7 @@ ShellRoot{
   id:root
   readonly property bool wallpaperMode:searchInput.text.trim().startsWith("@")
   property string targetMonitor:""
+  property size targetSize:Qt.size(1920,1080)
 
   MathSearch{
     id:mathSearch
@@ -26,15 +27,34 @@ ShellRoot{
   GlobalShortcut{
     name:"launcher"
     description:"Toggle app launcher"
-    onPressed:{
-      if(launcher.state!=="visible"){
-        root.targetMonitor=Hyprland.focusedMonitor?Hyprland.focusedMonitor.name:launcherWindow.screen.name
-        const screen=Quickshell.screens.find(screen=>screen.name===root.targetMonitor)
-        if(screen)launcherWindow.screen=screen
-      }
-      launcher.toggle()
-      if(launcher.state==="visible")Qt.callLater(function(){searchInput.forceActiveFocus()})
+    onPressed:root.toggleLauncher()
+  }
+
+  GlobalShortcut{
+    name:"wallpapers"
+    description:"Toggle wallpaper picker"
+    onPressed:root.toggleLauncher("@")
+  }
+
+  function toggleLauncher(query){
+    if(launcher.state==="visible"&&(query===undefined||searchInput.text.trim().startsWith(query))){
+      launcher.hide()
+      return
     }
+    if(launcher.state!=="visible"){
+      targetMonitor=Hyprland.focusedMonitor?Hyprland.focusedMonitor.name:launcherWindow.screen.name
+      const monitor=Hyprland.focusedMonitor?Hyprland.focusedMonitor.lastIpcObject:
+        {width:launcherWindow.screen.width,height:launcherWindow.screen.height,transform:0}
+      targetSize=monitor.transform%2?Qt.size(monitor.height,monitor.width):Qt.size(monitor.width,monitor.height)
+      const screen=Quickshell.screens.find(screen=>screen.name===targetMonitor)
+      if(screen)launcherWindow.screen=screen
+    }
+    if(query!==undefined){
+      searchInput.text=query
+      searchInput.cursorPosition=query.length
+    }
+    launcher.show()
+    Qt.callLater(function(){searchInput.forceActiveFocus()})
   }
 
   HyprlandFocusGrab{
@@ -97,9 +117,9 @@ ShellRoot{
     resetLauncher()
   }
 
-  function activateSelection(){
+  function activateSelection(saveOnly){
     if(wallpaperMode){
-      wallpaperPicker.activateSelection()
+      wallpaperPicker.activateSelection(saveOnly)
     }else if(resultsList.count>0){
       activateResult(resultsList.model[resultsList.currentIndex])
     }else{
@@ -306,7 +326,8 @@ ShellRoot{
             if(root.wallpaperMode)wallpaperPicker.toggleFolders()
             else event.accepted=false
           }
-          Keys.onReturnPressed:activateSelection()
+          Keys.onReturnPressed:event=>activateSelection(!!(event.modifiers&Qt.ControlModifier))
+          Keys.onEnterPressed:event=>activateSelection(!!(event.modifiers&Qt.ControlModifier))
         }
 
         Item{
@@ -333,11 +354,13 @@ ShellRoot{
             active:root.wallpaperMode&&launcher.state==="visible"
             query:searchInput.text.trim()
             monitor:root.targetMonitor
+            screenSize:root.targetSize
             onQueryRequested:query=>{
               searchInput.text=query
               searchInput.forceActiveFocus()
             }
             onActivated:path=>applyWallpaper(path)
+            onInputFocusRequested:searchInput.forceActiveFocus()
             Behavior on opacity{NumberAnimation{duration:150}}
           }
         }
