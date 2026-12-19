@@ -19,6 +19,24 @@ from urllib.request import Request,urlopen
 
 base=Path.home()/"resources/wallpapers"
 cache=Path(os.environ.get("XDG_CACHE_HOME",Path.home()/".cache"))/"quickshell/wallhaven"
+search_ttl=5*60
+metadata_ttl=24*60*60
+
+
+def cleanup_cache():
+    try:
+        now=time.time()
+        stamp=cache/".cleanup"
+        if stamp.exists() and now-stamp.stat().st_mtime<10*60:
+            return
+        for folder,ttl in [("search",search_ttl),("images",metadata_ttl)]:
+            for path in (cache/folder).glob("*.json"):
+                if now-path.stat().st_mtime>=ttl:
+                    path.unlink(missing_ok=True)
+        cache.mkdir(parents=True,exist_ok=True)
+        stamp.touch()
+    except OSError:
+        pass
 
 
 def request(url):
@@ -58,7 +76,7 @@ def search(args):
         params["ratios"]=f"{width}x{height}"
     encoded=urlencode(params)
     cached=cache/"search"/(hashlib.sha256(encoded.encode()).hexdigest()+".json")
-    if cached.exists() and time.time()-cached.stat().st_mtime<300:
+    if cached.exists() and time.time()-cached.stat().st_mtime<search_ttl:
         result=read_json(cached)
         if result is not None:
             return result
@@ -148,6 +166,7 @@ args=parser.parse_args()
 try:
     if args.width<0 or args.height<0 or (args.command=="search" and (not args.width or not args.height or args.page<1)):
         raise ValueError("Invalid dimensions or page")
+    cleanup_cache()
     print(json.dumps(search(args) if args.command=="search" else download(args)))
 except HTTPError as error:
     message="Wallhaven rate limit reached. Try again shortly." if error.code==429 else f"Wallhaven returned HTTP {error.code}"

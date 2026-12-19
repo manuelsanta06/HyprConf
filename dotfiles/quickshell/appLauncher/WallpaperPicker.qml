@@ -115,6 +115,13 @@ Item{
     folderIndex=-1
   }
 
+  function refreshOnline(){
+    if(!active||!online)return
+    folderIndex=-1
+    previewing=false
+    wallhaven.refresh()
+  }
+
   function moveSelection(offset){
     if(folderIndex>=0){
       if(Math.abs(offset)===1)selectFolder(folderIndex+offset)
@@ -472,7 +479,7 @@ Item{
         spacing:12
 
         Repeater{
-          model:(root.online?[{key:"Ctrl+↵",action:"download"}]:[]).concat([
+          model:(root.online?[{key:"Ctrl+R",action:"shuffle"},{key:"Ctrl+↵",action:"download"}]:[]).concat([
             {key:"↑↓←→",action:"navigate"},
             {key:"Tab",action:"categories"},
             {key:"Ctrl+Space",action:"toggle big image"},

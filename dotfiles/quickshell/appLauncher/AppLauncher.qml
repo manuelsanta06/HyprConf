@@ -292,6 +292,9 @@ ShellRoot{
             if(root.wallpaperMode&&event.key===Qt.Key_Space&&event.modifiers===Qt.ControlModifier){
               if(!event.isAutoRepeat)wallpaperPicker.togglePreview()
               event.accepted=true
+            }else if(root.wallpaperMode&&wallpaperPicker.online&&event.key===Qt.Key_R&&event.modifiers===Qt.ControlModifier){
+              if(!event.isAutoRepeat)wallpaperPicker.refreshOnline()
+              event.accepted=true
             }
           }
           Keys.onEscapePressed:{
