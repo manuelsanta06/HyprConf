@@ -1,6 +1,7 @@
 local config={
   mainMod     = "SUPER",
   terminal    = "kitty",
+  gestureSensitivity=0.25,
   workspaceAnimation={},
   groupAnimation={},
 }
@@ -10,6 +11,7 @@ config.fileManager=config.terminal .. ' yazi "$(scd-path)"'
 -- External files
 require("displays")(config)
 require("keybinds")(config)
+require("gestures")(config)
 require("animations")(config)
 _G.workspaceGroups=require("workspaceGroups")(config)
 
