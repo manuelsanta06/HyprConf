@@ -9,7 +9,7 @@ Item{
   Layout.fillWidth:true
   implicitHeight:40
 
-  // Disabled while the status bar is hidden to avoid unnecessary backend reads
+  // Whether the parent status bar is visible.
   property bool active:true
 
   // Normalized value. The visual bar is always clamped to [0,1].

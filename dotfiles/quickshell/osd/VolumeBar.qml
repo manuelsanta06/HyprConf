@@ -1,19 +1,13 @@
 import QtQuick
 import QtQuick.Window
 import Quickshell
-import Quickshell.Services.Pipewire
 import "../components/"
 import ".."
 
 PanelWindow {
   id: volumeOsdWindow
-  property var audioNode: Pipewire.defaultAudioSink
-
-  PwObjectTracker{objects:audioNode?[audioNode]:[]}
-  property var audioData:audioNode?audioNode.audio:null
-
-  property real vol:audioData?audioData.volume:0.0
-  property bool isMuted:audioData?audioData.muted:false
+  readonly property real vol:AudioState.volume
+  readonly property bool isMuted:AudioState.muted
 
   visible: osd.isOsdActive
   implicitWidth: osd.width
@@ -24,7 +18,7 @@ PanelWindow {
   margins{top:Screen.height/4*3-osd.height/2}
 
   Connections{
-    target:audioData
+    target:AudioState
     function onVolumeChanged(){osd.triggerShow()}
     function onMutedChanged(){osd.triggerShow()}
   }

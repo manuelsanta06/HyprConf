@@ -11,3 +11,13 @@ vim.api.nvim_create_autocmd("FileType", {
     vim.bo[event.buf].softtabstop = 8
   end,
 })
+
+vim.api.nvim_create_autocmd("FileType",{
+  group=group,
+  pattern="markdown",
+  desc="Fold Markdown sections with Treesitter",
+  callback=function()
+    vim.opt_local.foldmethod="expr"
+    vim.opt_local.foldexpr="v:lua.vim.treesitter.foldexpr()"
+  end,
+})

@@ -5,8 +5,9 @@ end
 vim.g.mapleader = " "
 vim.g.maplocalleader = "\\"
 
-require("santa.config.options")
+-- Register filetype handlers before syntax initialization can trigger them.
 require("santa.config.autocmds")
+require("santa.config.options")
 require("santa.config.keymaps")
 require("santa.config.diagnostics")
 require("santa.lazy")
