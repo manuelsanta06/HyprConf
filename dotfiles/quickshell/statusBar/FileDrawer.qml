@@ -401,7 +401,9 @@ ExpandableModule{
         }
 
         nextFiles.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
+        const becameEmpty=root.files.length>0&&nextFiles.length===0;
         root.files=nextFiles;
+        if(becameEmpty)root.expanded=false;
       }
     }
   }
