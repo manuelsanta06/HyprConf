@@ -21,7 +21,7 @@ PanelWindow{
 
   // Layer-shell config
   aboveWindows:true
-  focusable:networkWidget.passwordRequired
+  focusable:networkWidget.passwordRequired||(root.revealed&&clockWidget.expanded)
   exclusionMode:ExclusionMode.Ignore
   WlrLayershell.namespace:"statusbar"
   HyprlandWindow.visibleMask:Region{
@@ -154,7 +154,7 @@ PanelWindow{
       Rectangle{Layout.fillWidth:true;implicitHeight:1;color:"#22ffffff" }
       NetworkWidget{id:networkWidget;active:root.revealed}
       Battery{}
-      Clock{textBottom:true}
+      Clock{id:clockWidget;textBottom:true}
     }
   }
 

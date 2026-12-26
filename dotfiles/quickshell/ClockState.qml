@@ -9,9 +9,18 @@ Singleton{
   id:root
 
   readonly property date now:clock.date
-  property var settings:({enabled:false,interval:30})
+  property var settings:({enabled:false,interval:30,sound:true})
   readonly property bool reminderEnabled:settings.enabled
   readonly property int reminderInterval:settings.interval
+  readonly property bool soundEnabled:settings.sound!==false
+  property double timerDeadline:0
+  property int timerRemaining:0
+  property bool timerPaused:false
+  property bool timerExpired:false
+  property string alarmMonitor:""
+  readonly property bool timerActive:timerDeadline>0||timerPaused
+  readonly property string timerText:Math.floor(timerRemaining/60)+":"+
+    String(timerRemaining%60).padStart(2,"0")
   property bool ready:false
   property bool storageReady:false
   property double lastMinute:-1
@@ -19,12 +28,75 @@ Singleton{
   signal showRequested(string monitor,string time)
   signal hideRequested()
 
-  function configureReminder(minutes){
-    if(!ready||![0,15,20,30].includes(minutes))return
-    lastMinute=Math.floor(Date.now()/60000)
-    settings={enabled:minutes>0,interval:minutes||reminderInterval}
-    hideRequested()
+  function saveSettings(){
     if(storageReady)settingsFile.setText(JSON.stringify(settings))
+  }
+
+  function configureReminder(minutes){
+    if(!ready||!Number.isInteger(minutes)||minutes<0||minutes>60)return
+    lastMinute=Math.floor(Date.now()/60000)
+    settings={enabled:minutes>0,interval:minutes||reminderInterval,sound:soundEnabled}
+    hideRequested()
+    saveSettings()
+  }
+
+  function toggleSound(){
+    settings={enabled:reminderEnabled,interval:reminderInterval,sound:!soundEnabled}
+    if(!soundEnabled)alarmSound.running=false
+    saveSettings()
+  }
+
+  function startTimer(minutes){
+    if(!Number.isInteger(minutes)||minutes<1||minutes>1440)return
+    dismissTimer()
+    timerRemaining=minutes*60
+    timerPaused=false
+    timerDeadline=Date.now()+timerRemaining*1000
+  }
+
+  function pauseTimer(){
+    if(!timerActive)return
+    if(timerPaused){
+      timerDeadline=Date.now()+timerRemaining*1000
+      timerPaused=false
+    }else{
+      updateTimer()
+      if(timerExpired)return
+      timerPaused=true
+      timerDeadline=0
+    }
+  }
+
+  function dismissTimer(){
+    timerDeadline=0
+    timerRemaining=0
+    timerPaused=false
+    timerExpired=false
+    alarmMonitor=""
+    alarmSound.running=false
+  }
+
+  function updateTimer(){
+    if(!timerDeadline)return
+    timerRemaining=Math.max(0,Math.ceil((timerDeadline-Date.now())/1000))
+    if(timerRemaining)return
+    timerDeadline=0
+    alarmMonitor=Hyprland.focusedMonitor?Hyprland.focusedMonitor.name:
+      Quickshell.screens.length?Quickshell.screens[0].name:""
+    timerExpired=true
+    if(soundEnabled)alarmSound.running=true
+  }
+
+  Timer{
+    interval:250
+    repeat:true
+    running:root.timerDeadline>0
+    onTriggered:root.updateTimer()
+  }
+
+  Process{
+    id:alarmSound
+    command:["pw-play","--volume=0.5","/usr/share/sounds/freedesktop/stereo/complete.oga"]
   }
 
   function tick(date){
@@ -63,7 +135,8 @@ Singleton{
     onLoaded:{
       try{
         const settings=JSON.parse(text())
-        if(typeof settings.enabled==="boolean"&&[15,20,30].includes(settings.interval))
+        if(typeof settings.enabled==="boolean"&&Number.isInteger(settings.interval)&&
+          settings.interval>=1&&settings.interval<=60)
           root.settings=settings
       }catch(error){console.warn("Could not read clock reminder settings:",error)}
       root.lastMinute=Math.floor(Date.now()/60000)
