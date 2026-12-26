@@ -5,4 +5,5 @@ ShellRoot{
     VolumeBar{}
     BrightnessBar{}
     WorkspaceOsd{}
+    ClockOsd{}
 }
