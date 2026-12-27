@@ -4,7 +4,7 @@ mode="dark"
 [templates.kitty]
 input_path="./templates/kitty.conf"
 output_path="~/resources/dotfiles/kitty/current-theme.conf"
-post_hook="killall -SIGUSR1 kitty"
+post_hook="killall -SIGUSR1 kitty || true"
 
 [templates.yazi]
 input_path="./templates/yazi.toml"
@@ -21,9 +21,13 @@ output_path="./outputs/prismTheme.json"
 [templates.cava]
 input_path="./templates/cava.ini"
 output_path="~/resources/dotfiles/cava/themes/matugen"
-post_hook = 'pkill -USR1 cava'
+post_hook='pkill -USR1 -x cava || true'
 
 [templates.quickshell]
 input_path="./templates/quickshell.json"
 output_path="~/resources/dotfiles/quickshell/theme/matugen.json"
-# post_hook = 'pkill -USR1 cava'
+
+[templates.hyprland]
+input_path="./templates/hyprland.lua"
+output_path="~/resources/dotfiles/hyprland/colors.lua"
+post_hook="hyprctl eval 'dofile(os.getenv(\"HOME\")..\"/.config/hypr/colors.lua\")'"

@@ -18,7 +18,7 @@ ExpandableModule{
   collapsedHeight:48
   expandedHeight:130
   clickeable:true
-  backgroundColor:"#1affffff"
+  backgroundColor:Qt.alpha(Theme.foreground,0.1)
 
   function workspaceFor(number){
     const workspaces=workspaceState.workspaces
@@ -66,7 +66,7 @@ ExpandableModule{
         Text{
           anchors.centerIn:parent
           text:root.currentWorkspace?(root.currentWorkspace.id??root.currentWorkspace.address):"–"
-          color:"#11111b"
+          color:Theme.accentFor
           font.pixelSize:16
           font.bold:true
         }
@@ -80,7 +80,7 @@ ExpandableModule{
           Layout.fillWidth:true
           active:root.active
           text:root.focusedWindow?root.focusedWindow.title:"Sin ventana enfocada"
-          color:"#cdd6f4"
+          color:Theme.foreground
           font.pixelSize:12
           font.bold:true
         }
@@ -89,7 +89,7 @@ ExpandableModule{
           Layout.fillWidth:true
           text:root.focusedWindow&&root.focusedWindow.lastIpcObject["class"]
             ?root.focusedWindow.lastIpcObject["class"]:root.workspaceLabel(root.currentWorkspace)
-          color:"#a6adc8"
+          color:Theme.muted
           font.pixelSize:10
           elide:Text.ElideRight
         }
@@ -119,7 +119,7 @@ ExpandableModule{
         Text{
           text:root.currentWorkspace&&root.currentWorkspace.monitor
             ?root.currentWorkspace.monitor:""
-          color:"#6c7086"
+          color:Theme.muted
           font.pixelSize:10
         }
       }
@@ -141,14 +141,14 @@ ExpandableModule{
             Layout.fillWidth:true
             Layout.preferredHeight:22
             radius:4
-            color:active?Theme.accent:(occupied?"#7F111224":"#50181825")
+            color:active?Theme.accent:(occupied?Qt.alpha(Theme.surface,0.7):Qt.alpha(Theme.surface,0.3))
             border.width:urgent?1:0
-            border.color:"#f38ba8"
+            border.color:Theme.error
 
             Text{
               anchors.centerIn:parent
               text:parent.index
-              color:parent.active?Theme.accentFor:(parent.occupied?"#cdd6f4":"#6c7086")
+              color:parent.active?Theme.accentFor:(parent.occupied?Theme.foreground:Theme.muted)
               font.pixelSize:11
               font.bold:parent.active
             }
@@ -178,14 +178,14 @@ ExpandableModule{
             Layout.fillWidth:true
             Layout.preferredHeight:28
             radius:6
-            color:active?Theme.accent:(occupied?"#7F111224":"#50181825")
+            color:active?Theme.accent:(occupied?Qt.alpha(Theme.surface,0.7):Qt.alpha(Theme.surface,0.3))
             border.width:workspace&&workspaceState.isUrgent(workspace)?1:0
-            border.color:"#f38ba8"
+            border.color:Theme.error
 
             Text{
               anchors.centerIn:parent
               text:parent.workspaceNumber
-              color:parent.active?Theme.accentFor:(parent.occupied?"#cdd6f4":"#6c7086")
+              color:parent.active?Theme.accentFor:(parent.occupied?Theme.foreground:Theme.muted)
               font.pixelSize:12
               font.bold:parent.active
             }

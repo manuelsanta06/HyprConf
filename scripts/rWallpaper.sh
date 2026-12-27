@@ -30,7 +30,6 @@ else
 fi
 
 awww img --transition-type outer --transition-pos 0.999,0.999 --transition-step 90 "$WALLPAPER" -o "$FOCUSED_OUTPUT" || exit
-if [[ "$FOCUSED_OUTPUT" == "eDP-1" ]]; then
-  matugen --source-color-index 0 -q image "$WALLPAPER"
-  # matugen --prefer lightness -q image "$WALLPAPER"
+if [[ "$FOCUSED_OUTPUT" == "${THEME_OUTPUT:-eDP-1}" ]]; then
+  apply-theme "$WALLPAPER"
 fi

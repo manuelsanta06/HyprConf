@@ -1,4 +1,5 @@
 import QtQuick
+import ".."
 import QtQuick.Layouts
 
 //common presentation and interaction for level controls
@@ -17,10 +18,10 @@ Item{
   property string icon:""
   property string valueText:Math.round(root.level*100)+"%"
 
-  property color backgroundColor:"#1affffff"
-  property color progressColor:"#89b4fa"
-  property color iconColor:root.level>root.iconThreshold?"#0f0f14":"#cdd6f4"
-  property color valueColor:root.level>root.valueThreshold?"#0f0f14":"#cdd6f4"
+  property color backgroundColor:Qt.alpha(Theme.foreground,0.1)
+  property color progressColor:Theme.accent
+  property color iconColor:root.level>root.iconThreshold?Theme.accentFor:Theme.foreground
+  property color valueColor:root.level>root.valueThreshold?Theme.accentFor:Theme.foreground
 
   property real iconThreshold:0.15
   property real valueThreshold:0.85

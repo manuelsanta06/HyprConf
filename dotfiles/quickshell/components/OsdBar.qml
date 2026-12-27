@@ -56,7 +56,7 @@ Item{
       Text{
         id: iconDisplay
         text: root.icon
-        color: "white"
+        color:Theme.foreground
         font.pixelSize: 22
         anchors{
           left:root.isVertical?undefined:parent.left
@@ -68,7 +68,7 @@ Item{
 
       Rectangle{
         id: track
-        color: "#313244"
+        color: Theme.outline
         radius: 4
         anchors{
           left: isVertical ? undefined : iconDisplay.right
@@ -104,7 +104,7 @@ Item{
       Text{
         id: percentDisplay
         text: Math.round(root.percentage) + "%"
-        color: "white"
+        color:Theme.foreground
         font.pixelSize: 14
         font.bold: true
         anchors{

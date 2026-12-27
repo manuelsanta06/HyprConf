@@ -12,3 +12,5 @@ dotfiles/yazi/theme.toml
 TODOS.md
 
 env.json
+
+dotfiles/hyprland/colors.lua

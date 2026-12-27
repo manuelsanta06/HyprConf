@@ -22,7 +22,7 @@ ListView{
     height:50
 
     background:Rectangle{
-      color:"#32343e7f"
+      color:Qt.alpha(Theme.surface,0.2)
       radius:8
     }
 

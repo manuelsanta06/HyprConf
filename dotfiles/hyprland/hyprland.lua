@@ -82,6 +82,14 @@ hl.config({
 })
 
 
+local themePath=os.getenv("HOME").."/.config/hypr/colors.lua"
+local themeFile=io.open(themePath,"r")
+if themeFile then
+  themeFile:close()
+  dofile(themePath)
+end
+
+
 hl.config({
   dwindle={
     preserve_split=true

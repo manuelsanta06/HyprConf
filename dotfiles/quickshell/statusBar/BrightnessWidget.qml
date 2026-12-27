@@ -9,8 +9,8 @@ SliderWidget{
   level:BrightnessState.level
   icon: "󰃠"
   progressColor:Theme.accentAlt
-  iconColor: root.level>0.15?"#0f0f14":Theme.accentAlt
-  valueColor: root.level>0.85?"#0f0f14":Theme.accentAlt
+  iconColor: root.level>0.15?Theme.accentAltFor:Theme.accentAlt
+  valueColor: root.level>0.85?Theme.accentAltFor:Theme.accentAlt
   leftMargin: 16
   rightMargin: 16
   cornerRadius: 6

@@ -1,0 +1,22 @@
+#!/bin/bash
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/matugen"
+mkdir -p "$STATE_DIR" || exit
+exec 9>"$STATE_DIR/lock" || exit
+flock 9 || exit
+
+IMAGE="$1"
+if [[ -z "$IMAGE" && -f "$STATE_DIR/image" ]]; then
+  IFS= read -r IMAGE < "$STATE_DIR/image"
+fi
+if [[ ! -f "$IMAGE" ]]; then
+  echo "No theme image found. Run: apply-theme /path/to/image" >&2
+  exit 1
+fi
+IMAGE=$(realpath -- "$IMAGE") || exit
+
+matugen --source-color-index 0 -q image "$IMAGE" || exit
+TEMP_FILE=$(mktemp "$STATE_DIR/image.XXXXXX") || exit
+trap 'rm -f -- "$TEMP_FILE"' EXIT
+printf '%s\n' "$IMAGE" > "$TEMP_FILE" || exit
+mv -- "$TEMP_FILE" "$STATE_DIR/image"

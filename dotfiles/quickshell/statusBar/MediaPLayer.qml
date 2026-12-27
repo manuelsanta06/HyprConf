@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import "../components"
+import ".."
 
 ExpandableModule{
   id:mediaModule
@@ -303,7 +304,7 @@ ExpandableModule{
           Text{
             width:parent.width
             text:mediaModule.player?mediaModule.player.trackTitle:"Sin reproducir"
-            color:"#cdd6f4"
+            color:Theme.foreground
             font.pixelSize:14
             font.bold:true
             elide:Text.ElideRight
@@ -311,7 +312,7 @@ ExpandableModule{
           Text{
             width:parent.width
             text:mediaModule.player?mediaModule.player.trackArtist:""
-            color:"#a6adc8"
+            color:Theme.muted
             font.pixelSize:11
             elide:Text.ElideRight
           }
@@ -327,7 +328,7 @@ ExpandableModule{
           Text{
             text:"󰒮"
             font.pixelSize:22
-            color:hPrev.hovered?"#89b4fa":"#cdd6f4"
+            color:hPrev.hovered?Theme.accent:Theme.foreground
             HoverHandler{id:hPrev}
             MouseArea{anchors.fill:parent;onClicked:(mouse)=>{if(mediaModule.player)mediaModule.player.previous();mouse.accepted=true}}
           }
@@ -336,7 +337,7 @@ ExpandableModule{
           Text{
             text:(mediaModule.player&&mediaModule.player.playbackState==MprisPlaybackState.Playing)?"󰏤":"󰐊"
             font.pixelSize:22
-            color:hPlay.hovered?"#89b4fa":"#cdd6f4"
+            color:hPlay.hovered?Theme.accent:Theme.foreground
             HoverHandler{id:hPlay}
             MouseArea{anchors.fill:parent;onClicked:(mouse)=>{if(mediaModule.player)mediaModule.player.togglePlaying();mouse.accepted=true}}
           }
@@ -345,7 +346,7 @@ ExpandableModule{
           Text{
             text:"󰒭"
             font.pixelSize:22
-            color:hNext.hovered?"#89b4fa":"#cdd6f4"
+            color:hNext.hovered?Theme.accent:Theme.foreground
             HoverHandler{id:hNext}
             MouseArea{anchors.fill:parent;onClicked:(mouse)=>{if(mediaModule.player)mediaModule.player.next();mouse.accepted=true}}
           }
@@ -378,7 +379,7 @@ ExpandableModule{
             width:visualizer.barWidth
             height:Math.max(visualizer.minBarHeight,Math.min(visualizer.height,(mediaModule.audioLevels[index]??0)*visualizer.height))
             y:0
-            color:"#cdd6f4"
+            color:Theme.foreground
             radius:Math.min(2,width/2)
           }
         }

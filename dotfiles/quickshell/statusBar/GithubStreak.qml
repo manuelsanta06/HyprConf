@@ -97,14 +97,14 @@ ExpandableModule{
 
           Text{
             text:root.currentStreak
-            color:"#cdd6f4"
+            color:Theme.foreground
             font.pixelSize:circleBox.width*0.35
             font.bold:true
             Layout.alignment:Qt.AlignHCenter
           }
           Text{
             text:"Streak"
-            color:"#a6adc8"
+            color:Theme.muted
             font.pixelSize:circleBox.width*0.12
             Layout.alignment:Qt.AlignHCenter
           }
@@ -135,7 +135,7 @@ ExpandableModule{
         Text{
           id:ghIcon
           text:""
-          color:tapHandler.pressed?Theme.accent:"#cdd6f4"
+          color:tapHandler.pressed?Theme.accent:Theme.foreground
           font.pixelSize:parent.height*0.8
           anchors.verticalCenter:parent.verticalCenter
           TapHandler{
@@ -167,7 +167,7 @@ ExpandableModule{
                 height:squaresRow.sqSize
                 radius:width*0.15 
                 color:root.getCommitColor(root.last7Days[index])
-                border.color:"#313244"
+                border.color:Theme.outline
                 border.width:root.last7Days[index]===0?1:0
               }
             }

@@ -1,4 +1,5 @@
 import QtQuick
+import ".."
 import QtQuick.Layouts
 
 Item{
@@ -10,7 +11,7 @@ Item{
   property int hideDelay:1500
   property int animationDuration:400
   property int padding:12
-  property color backgroundColor:"#1e1e2e"
+  property color backgroundColor:Theme.surface
   property bool isOsdActive:false
 
   width:isVertical?300:500

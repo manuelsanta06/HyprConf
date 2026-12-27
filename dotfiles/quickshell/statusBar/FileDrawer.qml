@@ -63,7 +63,7 @@ ExpandableModule{
     return root.sharing?base+shareSize+12:base;
   }
   clickeable:true
-  backgroundColor:"#1affffff"
+  backgroundColor:Qt.alpha(Theme.foreground,0.1)
 
   onExpandedChanged:if(root.expanded&&root.storageReady){
     root.refreshFiles();
@@ -650,7 +650,7 @@ ExpandableModule{
           radius:8
           color:root.printing?Theme.accentAlt.alpha(0.2)
               :root.sharing?Theme.accent.alpha(0.2)
-              :"#1affffff"
+              :Qt.alpha(Theme.foreground,0.1)
 
           Text{
             anchors.centerIn:parent
@@ -659,7 +659,7 @@ ExpandableModule{
                 :"󰈙"
             color:root.printing?Theme.accentAlt
                 :root.sharing?Theme.accent
-                :"#cdd6f4"
+                :Theme.foreground
             font.pixelSize:16
           }
         }
@@ -673,7 +673,7 @@ ExpandableModule{
             text:root.printing?"Printing"
                 :root.sharing?"Sharing"
                 :"File drawer"
-            color:"#cdd6f4"
+            color:Theme.foreground
             font.pixelSize:12
             font.bold:true
             elide:Text.ElideRight
@@ -689,7 +689,7 @@ ExpandableModule{
                 :"Preparing...")
              :(root.files.length+" file"+
                (root.files.length===1?"":"s"))
-            color:root.printing?"#f9e2af":root.sharing?Theme.accent:"#a6adc8"
+            color:root.printing?"#f9e2af":root.sharing?Theme.accent:Theme.muted
             font.pixelSize:10
             elide:Text.ElideRight
           }
@@ -724,7 +724,7 @@ ExpandableModule{
             anchors.centerIn:parent
             visible:root.files.length===0
             text:"Drop files here"
-            color:"#6c7086"
+            color:Theme.muted
             font.pixelSize:11
             font.italic:true
           }
@@ -747,7 +747,7 @@ ExpandableModule{
               Rectangle{
                 anchors.fill:parent
                 radius:5
-                color:fileDragHandler.active?"#401793d1":"#181825"
+                color:fileDragHandler.active?Qt.alpha(Theme.accent,0.25):Theme.surface
                 border.width:fileDragHandler.active?1:0
                 border.color:Theme.accent
               }
@@ -759,7 +759,7 @@ ExpandableModule{
                 anchors.rightMargin:4
                 anchors.verticalCenter:parent.verticalCenter
                 text:"󰈙  "+fileData.name
-                color:"#cdd6f4"
+                color:Theme.foreground
                 font.pixelSize:10
                 elide:Text.ElideRight
               }
@@ -770,7 +770,7 @@ ExpandableModule{
                 anchors.rightMargin:8
                 anchors.verticalCenter:parent.verticalCenter
                 text:root.formatFileSize(fileData.size)
-                color:"#6c7086"
+                color:Theme.muted
                 font.pixelSize:9
               }
 
@@ -790,7 +790,7 @@ ExpandableModule{
                 anchors.rightMargin:8
                 anchors.verticalCenter:parent.verticalCenter
                 text:"󰩺"
-                color:deleteHover.hovered?"#f38ba8":"#6c7086"
+                color:deleteHover.hovered?Theme.error:Theme.muted
                 font.pixelSize:15
 
                 HoverHandler{id:deleteHover}
@@ -814,7 +814,7 @@ ExpandableModule{
           Layout.fillWidth:true
           text:root.printing?root.lastMessage
            :(root.lastMessage+(root.queuedPrinterJobs>=0?" · Queue:"+root.queuedPrinterJobs:""))
-          color:root.printing?"#f9e2af":"#6c7086"
+          color:root.printing?"#f9e2af":Theme.muted
           font.pixelSize:9
           elide:Text.ElideRight
         }
@@ -826,7 +826,7 @@ ExpandableModule{
           Layout.alignment:Qt.AlignHCenter
           visible:root.sharing
           radius:6
-          color:"#181825"
+          color:Theme.surface
 
           Image{
             anchors.fill:parent
@@ -842,7 +842,7 @@ ExpandableModule{
             anchors.centerIn:parent
             visible:!root.qrReady
             text:"···"
-            color:"#181825"
+            color:Theme.surface
             font.pixelSize:16
             font.bold:true
           }
@@ -859,13 +859,13 @@ ExpandableModule{
             Layout.preferredHeight:34
             radius:17
             color:root.printing||root.copying||root.files.length===0
-              ?"#313244":"#1affffff"
+              ?Theme.outline:Qt.alpha(Theme.foreground,0.1)
 
             Text{
               anchors.centerIn:parent
               text:"󰆴"
               color:root.printing||root.copying||root.files.length===0
-                ?"#6c7086":"#cdd6f4"
+                ?Theme.muted:Theme.foreground
               font.pixelSize:17
             }
 
@@ -879,13 +879,13 @@ ExpandableModule{
             Layout.preferredWidth:34
             Layout.preferredHeight:34
             radius:17
-            color:root.printing?"#6c7086":
-             (root.files.length>0&&!root.copying?Theme.accent:"#313244")
+            color:root.printing?Theme.muted:
+             (root.files.length>0&&!root.copying?Theme.accent:Theme.outline)
 
             Text{
               anchors.centerIn:parent
               text:root.printing?"󰜺":""
-              color:root.printing||root.files.length>0?"#11111b":"#6c7086"
+              color:root.printing||root.files.length>0?Theme.accentFor:Theme.muted
               font.pixelSize:17
             }
 
@@ -899,14 +899,14 @@ ExpandableModule{
             Layout.preferredWidth:34
             Layout.preferredHeight:34
             radius:17
-            color:root.sharing?"#f38ba8"
-                :(root.printing||root.copying||root.files.length===0?"#313244":"#1affffff")
+            color:root.sharing?Theme.error
+                :(root.printing||root.copying||root.files.length===0?Theme.outline:Qt.alpha(Theme.foreground,0.1))
 
             Text{
               anchors.centerIn:parent
               text:root.sharing?"󰅖":"󰐷"
-              color:root.sharing?"#11111b"
-                  :(root.printing||root.copying||root.files.length===0?"#6c7086":"#cdd6f4")
+              color:root.sharing?Theme.errorFor
+                  :(root.printing||root.copying||root.files.length===0?Theme.muted:Theme.foreground)
               font.pixelSize:17
             }
 
@@ -937,14 +937,14 @@ ExpandableModule{
       anchors.fill:parent
       visible:drawerDropArea.containsDrag&&!root.printing&&!root.copying
       radius:6
-      color:"#401793d1"
+      color:Qt.alpha(Theme.accent,0.25)
       border.width:1
       border.color:Theme.accent
 
       Text{
         anchors.centerIn:parent
         text:"Drop to save"
-        color:"#cdd6f4"
+        color:Theme.foreground
         font.pixelSize:11
         font.bold:true
       }

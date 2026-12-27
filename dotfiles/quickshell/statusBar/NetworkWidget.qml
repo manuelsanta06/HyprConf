@@ -29,7 +29,7 @@ ExpandableModule{
   property int strength:netWidget.activeNetwork&&netWidget.type==="wifi"
     ?Math.round(netWidget.activeNetwork.signalStrength*100)
     :netWidget.activeDevice?100:0
-  property string accent:netWidget.activeDevice?Theme.accent:"#ff0000"
+  property string accent:netWidget.activeDevice?Theme.accent:Theme.error
   property var selectedNetwork:null
   property string connectionMessage:""
   property string passwordText:""
@@ -193,7 +193,7 @@ ExpandableModule{
       Text{
         text:netWidget.getIcon()
         font.pixelSize:18
-        color:netWidget.ssid!=="Disconnected"?netWidget.accent:"#f38ba8"
+        color:netWidget.ssid!=="Disconnected"?netWidget.accent:Theme.error
         TapHandler{
           id:tapHandler
           onTapped:cmdRunner.exec(["kitty","nmtui"])
@@ -203,7 +203,7 @@ ExpandableModule{
       Text{
         Layout.fillWidth:true
         text:netWidget.ssid
-        color:"#cdd6f4"
+        color:Theme.foreground
         font.pixelSize:13
         font.bold:true
         elide:Text.ElideRight
@@ -224,7 +224,7 @@ ExpandableModule{
         Text{
           Layout.fillWidth:true
           text:"Available networks"
-          color:"#cdd6f4"
+          color:Theme.foreground
           font.pixelSize:13
           font.bold:true
         }
@@ -238,7 +238,7 @@ ExpandableModule{
           Text{
             anchors.centerIn:parent
             text:"󰑐"
-            color:"#cdd6f4"
+            color:Theme.foreground
             font.pixelSize:17
           }
 
@@ -251,7 +251,7 @@ ExpandableModule{
         Layout.fillWidth:true
         visible:netWidget.connectionMessage!==""
         text:netWidget.connectionMessage
-        color:"#a6adc8"
+        color:Theme.muted
         font.pixelSize:11
         elide:Text.ElideRight
       }
@@ -267,8 +267,8 @@ ExpandableModule{
           Layout.fillWidth:true
           Layout.fillHeight:true
           radius:4
-          color:"#22181825"
-          border.color:"#313244"
+          color:Qt.alpha(Theme.surface,0.13)
+          border.color:Theme.outline
           border.width:1
 
           TextInput{
@@ -276,7 +276,7 @@ ExpandableModule{
             anchors.leftMargin:8
             anchors.rightMargin:8
             text:netWidget.passwordText
-            color:"#cdd6f4"
+            color:Theme.foreground
             font.pixelSize:12
             echoMode:TextInput.Password
             clip:true
@@ -296,7 +296,7 @@ ExpandableModule{
           Text{
             anchors.centerIn:parent
             text:"Connect"
-            color:"#cdd6f4"
+            color:Theme.foreground
             font.pixelSize:11
           }
 
@@ -317,7 +317,7 @@ ExpandableModule{
           width:networkList.width
           height:32
           radius:4
-          color:modelData.connected?Theme.accent.alpha(0.2):"#12181825"
+          color:modelData.connected?Theme.accent.alpha(0.2):Qt.alpha(Theme.surface,0.07)
 
           RowLayout{
             anchors.fill:parent
@@ -328,20 +328,20 @@ ExpandableModule{
             Text{
               Layout.fillWidth:true
               text:modelData.name
-              color:"#cdd6f4"
+              color:Theme.foreground
               font.pixelSize:12
               elide:Text.ElideRight
             }
 
             Text{
               text:modelData.known?"󰌾":netWidget.securityLabel(modelData)
-              color:modelData.known?"#a6adc8":"#6c7086"
+              color:modelData.known?Theme.muted:Theme.muted
               font.pixelSize:modelData.known?13:10
             }
 
             Text{
               text:Math.round(modelData.signalStrength*100)+"%"
-              color:"#a6adc8"
+              color:Theme.muted
               font.pixelSize:11
             }
           }
@@ -356,7 +356,7 @@ ExpandableModule{
           anchors.centerIn:parent
           visible:netWidget.visibleNetworks.length===0
           text:netWidget.wifiDevice?"No networks found":"No Wi-Fi device"
-          color:"#6c7086"
+          color:Theme.muted
           font.pixelSize:12
         }
       }

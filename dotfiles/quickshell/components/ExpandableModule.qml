@@ -1,4 +1,5 @@
 import QtQuick
+import ".."
 import QtQuick.Layouts
 
 // Usage:
@@ -25,7 +26,7 @@ Item {
   property int collapseMs: 260
 
   property color accentColor:     "#4fffffff"
-  property color backgroundColor: "#1affffff"
+  property color backgroundColor: Qt.alpha(Theme.foreground,0.1)
 
   property bool clickeable:   true
   property bool textOnBottom: false

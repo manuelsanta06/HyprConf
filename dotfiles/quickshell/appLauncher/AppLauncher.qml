@@ -264,19 +264,19 @@ ShellRoot{
 
           color:"white"
           selectionColor:Theme.accent
-          selectedTextColor:"#1e1e2e"
+          selectedTextColor:Theme.accentFor
           font.pixelSize:24
           verticalAlignment:TextInput.AlignVCenter
           
           placeholderText:"Search..."
-          placeholderTextColor:"#6c7086"
+          placeholderTextColor:Theme.muted
           
           background:Rectangle{
             color:"transparent"
             Rectangle{
               width:parent.width
               height:1
-              color:"#9597aa"
+              color:Theme.muted
               anchors.bottom:parent.bottom
               visible:resultsList.count>0||true
             }

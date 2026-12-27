@@ -1,4 +1,5 @@
 import QtQuick
+import ".."
 import QtQuick.Layouts
 import Quickshell.Services.UPower
 import Quickshell.Io
@@ -8,7 +9,7 @@ pragma ComponentBehavior:Bound
 ExpandableModule{
   id:batteryWidget
 
-  property color pillColor:"#66181825"
+  property color pillColor:Qt.alpha(Theme.surface,0.4)
 
   property bool effectsEnabled:true
   property bool textBottom:true
@@ -66,7 +67,7 @@ ExpandableModule{
           implicitHeight:42
           radius:height/2
           color:batteryWidget.pillColor
-          border.color:"#313244"
+          border.color:Theme.outline
           border.width:2
 
           Rectangle{
@@ -80,9 +81,9 @@ ExpandableModule{
               batteryWidget.activeProfile==="performance"?(parent.width/3)*2:
               (parent.width/3)*2
             color:batteryWidget.activeProfile==="power-saver"?"#a6e3a1":
-              batteryWidget.activeProfile==="balanced"?"#89b4fa":
-              batteryWidget.activeProfile==="performance"?"#8806ce":
-              "#8806ce"
+              batteryWidget.activeProfile==="balanced"?Theme.accent:
+              batteryWidget.activeProfile==="performance"?Theme.accentAlt:
+              Theme.accentAlt
             opacity:0.2 
 
             Behavior on x{
@@ -106,7 +107,7 @@ ExpandableModule{
                 anchors.centerIn:parent
                 text:""
                 font.pixelSize:16
-                color:batteryWidget.activeProfile==="power-saver"?"#a6e3a1":"#6c7086"
+                color:batteryWidget.activeProfile==="power-saver"?"#a6e3a1":Theme.muted
                 Behavior on color{ColorAnimation{duration:200}}
               }
               TapHandler{onTapped:{
@@ -123,7 +124,7 @@ ExpandableModule{
                 anchors.centerIn:parent
                 text:""
                 font.pixelSize:18
-                color:batteryWidget.activeProfile==="balanced"?"#89b4fa":"#6c7086"
+                color:batteryWidget.activeProfile==="balanced"?Theme.accent:Theme.muted
                 Behavior on color{ColorAnimation{duration:200}}
               }
               TapHandler{onTapped:{
@@ -142,7 +143,7 @@ ExpandableModule{
                 anchors.centerIn:parent
                 text:""
                 font.pixelSize:16
-                color:batteryWidget.activeProfile==="performance"?"#8806ce":"#6c7086"
+                color:batteryWidget.activeProfile==="performance"?Theme.accentAlt:Theme.muted
                 Behavior on color{ColorAnimation{duration:200 }}
               }
               TapHandler{onTapped:{
@@ -162,7 +163,7 @@ ExpandableModule{
           implicitHeight:42
           radius:height/2
           color:batteryWidget.pillColor
-          border.color:"#313244"
+          border.color:Theme.outline
           border.width:2
 
           RowLayout{
@@ -173,7 +174,7 @@ ExpandableModule{
             Text{
               Layout.fillWidth:true
               text:"Prettiness"
-              color:"#cdd6f4"
+              color:Theme.foreground
               font.pixelSize:13
               font.weight:Font.Medium
             }
@@ -183,14 +184,14 @@ ExpandableModule{
               implicitWidth:36
               implicitHeight:20
               radius:10
-              color:batteryWidget.effectsEnabled?"#a6e3a1":"#45475a"
+              color:batteryWidget.effectsEnabled?"#a6e3a1":Theme.outline
               Behavior on color{ColorAnimation{duration:200}}
 
               Rectangle{
                 width:16
                 height:16
                 radius:8
-                color:"#1e1e2e"
+                color:Theme.surface
                 y:2
                 x:batteryWidget.effectsEnabled?18:2
                 Behavior on x{NumberAnimation{duration:200;easing.type:Easing.OutCubic}}
@@ -233,7 +234,7 @@ ExpandableModule{
             width:22
             height:12
             color:"transparent"
-            border.color:"#a6adc8"
+            border.color:Theme.muted
             border.width:2
             radius:3
             anchors.left:parent.left
@@ -246,9 +247,9 @@ ExpandableModule{
               anchors.bottom:parent.bottom
               anchors.margins:2
               width:(parent.width - (anchors.margins * 2)) * (UPower.displayDevice.percentage)
-              color:UPower.displayDevice.state==1?"#00ffff":
-                UPower.displayDevice.state==4?"#8806ce":
-                UPower.displayDevice.percentage<0.2?"#ff0000":
+              color:UPower.displayDevice.state==1?Theme.accentAlt:
+                UPower.displayDevice.state==4?Theme.accentAlt:
+                UPower.displayDevice.percentage<0.2?Theme.error:
                 "#00ff00"
               radius:1
             }
@@ -258,7 +259,7 @@ ExpandableModule{
           Rectangle{
             width:3
             height:6
-            color:"#a6adc8"
+            color:Theme.muted
             radius:1
             anchors.left:batteryBody.right
             anchors.verticalCenter:parent.verticalCenter
@@ -268,7 +269,7 @@ ExpandableModule{
         // Texto del porcentaje
         Text{
           text:Math.round(UPower.displayDevice.percentage*100)+"%"
-          color:"#cdd6f4"
+          color:Theme.foreground
           font.pixelSize:13
           font.bold:true
           anchors.verticalCenter:parent.verticalCenter
@@ -284,9 +285,9 @@ ExpandableModule{
 
         Repeater{
           model:ListModel{
-            ListElement{name:"Hibernar";icon:"";accent:"#cba6f7";command:"systemctl hibernate"}
-            ListElement{name:"Reiniciar";icon:"";accent:"#89b4fa";command:"systemctl reboot"}
-            ListElement{name:"Apagar";icon:"";accent:"#f38ba8";command:"systemctl poweroff"}
+            ListElement{name:"Hibernar";icon:"";accent:"accentAlt";command:"systemctl hibernate"}
+            ListElement{name:"Reiniciar";icon:"";accent:"accent";command:"systemctl reboot"}
+            ListElement{name:"Apagar";icon:"";accent:"error";command:"systemctl poweroff"}
           }
 
           Rectangle{
@@ -295,13 +296,14 @@ ExpandableModule{
             required property string name
             required property string icon
             required property string accent
+            readonly property color actionColor:Theme[accent]
             required property string command
 
             width:30
             height:30
             radius:4
             color:"transparent"
-            border.color:hover.hovered?accent:"transparent"
+            border.color:hover.hovered?actionColor:"transparent"
             border.width:1
 
             property bool actionTriggered:false
@@ -320,7 +322,7 @@ ExpandableModule{
               anchors.top:parent.top
               anchors.bottom:parent.bottom
               radius:3
-              color:powerBtn.accent
+              color:powerBtn.actionColor
               opacity:0.3
 
               width:tap.pressed?parent.width:0
@@ -345,7 +347,7 @@ ExpandableModule{
             Text{
               anchors.centerIn:parent
               text:powerBtn.icon
-              color:hover.hovered||tap.pressed?powerBtn.accent:"#cdd6f4"
+              color:hover.hovered||tap.pressed?powerBtn.actionColor:Theme.foreground
               font.pixelSize:16
             }
           }
