@@ -14,3 +14,7 @@ TODOS.md
 env.json
 
 dotfiles/hyprland/colors.lua
+
+dotfiles/gtk-3.0/colors.css
+dotfiles/gtk-4.0/colors.css
+dotfiles/qt/colors.conf

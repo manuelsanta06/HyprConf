@@ -1,3 +1,5 @@
+hl.env("QT_QPA_PLATFORMTHEME","qt5ct:qt6ct")
+
 local config={
   mainMod     = "SUPER",
   terminal    = "kitty",
@@ -29,7 +31,7 @@ hl.on("hyprland.start",function()
   hl.exec_cmd('batsignal -w 25 -c 15 -d 5 -D "systemctl suspend"')
   -- hl.exec_cmd("wl-paste --watch cliphist store")
 
-  hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+  hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP QT_QPA_PLATFORMTHEME")
   hl.exec_cmd("systemctl --user start hyprland-session.target")
 
   hl.exec_cmd("/usr/lib/pentablet/PenTablet.sh /mini")
