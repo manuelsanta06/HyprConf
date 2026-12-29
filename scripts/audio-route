@@ -33,7 +33,8 @@ def snapshot():
 
 def status():
     sinks,_,shared=snapshot()
-    unavailable=[sink["name"] for sink in sinks if sink.get("ports") and all(port.get("availability")=="not available" for port in sink["ports"])]
+    devices=sinks+listing("sources")
+    unavailable=[device["name"] for device in devices if device.get("ports") and all(port.get("availability")=="not available" for port in device["ports"])]
     return {"active":shared is not None,"members":shared["properties"].get("quickshell.targets","").split(",") if shared else [],"unavailable":unavailable}
 
 

@@ -11,7 +11,7 @@ PopupWindow{
   property bool inputMode:false
   property bool shareMode:false
   property var selected:[]
-  readonly property var devices:inputMode?AudioState.inputs:AudioState.outputs
+  readonly property var devices:AudioState.sortedDevices(inputMode?AudioState.inputs:AudioState.outputs)
   readonly property var current:inputMode?AudioState.source:AudioState.node
   readonly property bool routingActive:AudioState.busy
 
@@ -170,7 +170,7 @@ PopupWindow{
             required property var modelData
             readonly property bool chosen:root.shareMode&&!root.inputMode?
               root.selected.includes(modelData.name):root.current===modelData
-            readonly property bool unavailable:!root.inputMode&&(AudioState.shared.unavailable||[]).includes(modelData.name)
+            readonly property bool unavailable:AudioState.isUnavailable(modelData)
             width:list.width
             height:root.shareMode&&!root.inputMode&&chosen?76:42
             opacity:unavailable?0.45:1

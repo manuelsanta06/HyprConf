@@ -26,7 +26,9 @@ Singleton{
   PwObjectTracker{objects:root.devices}
 
   onOutputsChanged:scheduleRefresh()
+  onInputsChanged:scheduleRefresh()
   onNodeChanged:scheduleRefresh()
+  onSourceChanged:scheduleRefresh()
   Component.onCompleted:scheduleRefresh()
 
   function scheduleRefresh(){refreshDelay.restart()}
@@ -49,6 +51,15 @@ Singleton{
   function stopSharing(){if(!busy)run(["stop"])}
 
   function deviceName(node){return node.nickname||node.description||node.name}
+
+  function isUnavailable(node){return (shared.unavailable||[]).includes(node.name)}
+
+  function sortedDevices(nodes){
+    return nodes.slice().sort((a,b)=>{
+      const availability=Number(isUnavailable(a))-Number(isUnavailable(b))
+      return availability||deviceName(a).toLocaleLowerCase().localeCompare(deviceName(b).toLocaleLowerCase())||a.name.localeCompare(b.name)
+    })
+  }
 
   function setNodeVolume(node,level){
     if(!node||!node.audio)return
