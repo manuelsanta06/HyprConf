@@ -69,16 +69,14 @@ PanelWindow{
     id:hideTimer
     interval:root.hideDelayMs
     repeat:false
-    onTriggered:if(!root.menuOpen)root.revealed=false
+    onTriggered:if(!root.menuOpen&&!rootHover.hovered)root.revealed=false
   }
 
   Timer{
     id:externalHideTimer
     repeat:false
     onTriggered: {
-      if(root.menuOpen)return;
-      if(rootHover.hovered)hideTimer.restart();
-      else root.revealed=false;
+      if(!root.menuOpen&&!rootHover.hovered)root.revealed=false;
     }
   }
 
