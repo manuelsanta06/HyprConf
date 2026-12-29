@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+
+import json
+import re
+import subprocess
+import sys
+
+PREFIX="quickshell_shared_"
+OWNER="quickshell.audio-share"
+
+
+def pactl(*args,check=True):
+    result=subprocess.run(["pactl",*map(str,args)],capture_output=True,text=True,timeout=8)
+    if check and result.returncode:
+        raise RuntimeError(result.stderr.strip() or "Could not update audio routing")
+    return result.stdout.strip()
+
+
+def listing(kind):
+    return json.loads(pactl("-f","json","list",kind))
+
+
+def owned(sink):
+    return sink["name"].startswith(PREFIX) and sink.get("properties",{}).get(OWNER)=="true"
+
+
+def snapshot():
+    sinks=listing("sinks")
+    default=pactl("get-default-sink")
+    shared=next((sink for sink in sinks if owned(sink) and sink["name"]==default),None)
+    return sinks,default,shared
+
+
+def status():
+    sinks,_,shared=snapshot()
+    unavailable=[sink["name"] for sink in sinks if sink.get("ports") and all(port.get("availability")=="not available" for port in sink["ports"])]
+    return {"active":shared is not None,"members":shared["properties"].get("quickshell.targets","").split(",") if shared else [],"unavailable":unavailable}
+
+
+def route(kind,name,devices):
+    target=next((device for device in devices if device["name"]==name),None)
+    if not target:
+        raise RuntimeError("The selected device is no longer available")
+    previous=pactl("get-default-"+kind)
+    old=next((device for device in devices if device["name"]==previous),None)
+    # Capture streams before changing the default; WirePlumber may move them too.
+    streams=listing("sink-inputs" if kind=="sink" else "source-outputs")
+    pactl("set-default-"+kind,name)
+    if not old:
+        return
+    for stream in streams:
+        props=stream.get("properties",{})
+        if stream.get(kind)!=old["index"] or props.get("target.object") or props.get("target.node"):
+            continue
+        if stream.get("owner_module") is not None or props.get("media.role")=="filter":
+            continue
+        if props.get("application.name")=="PipeWire" or props.get("node.group","").startswith("combine-sink-"):
+            continue
+        pactl("move-sink-input" if kind=="sink" else "move-source-output",stream["index"],name,check=False)
+
+
+def cleanup(sinks,keep=None):
+    for sink in sinks:
+        if owned(sink) and sink["name"]!=keep:
+            module=sink.get("owner_module")
+            if module is not None and module!=4294967295:
+                pactl("unload-module",module)
+
+
+def output(name):
+    sinks=listing("sinks")
+    if not any(sink["name"]==name and not owned(sink) for sink in sinks):
+        raise RuntimeError("The selected output is no longer available")
+    route("sink",name,sinks)
+    cleanup(sinks)
+
+
+def stop():
+    sinks,_,shared=snapshot()
+    if shared:
+        props=shared["properties"]
+        candidates=[props.get("quickshell.previous","")]+props.get("quickshell.targets","").split(",")
+        target=next((name for name in candidates if any(sink["name"]==name and not owned(sink) for sink in sinks)),None)
+        if not target:
+            raise RuntimeError("Select an available output before turning off shared audio")
+        route("sink",target,sinks)
+    cleanup(sinks)
+
+
+def share(names):
+    names=list(dict.fromkeys(names))
+    if not names:
+        raise RuntimeError("Select at least one output")
+    if len(names)==1:
+        output(names[0])
+        return
+    sinks,default,previous=snapshot()
+    for name in names:
+        if not re.fullmatch(r"[A-Za-z0-9_.:-]+",name) or not any(sink["name"]==name and not owned(sink) for sink in sinks):
+            raise RuntimeError("A selected output is no longer available")
+    if previous and set(previous["properties"].get("quickshell.targets","").split(","))==set(names):
+        return
+    previous_name=previous["properties"].get("quickshell.previous",default) if previous else default
+    # Alternate names so an existing shared output survives until its replacement is ready.
+    name=PREFIX+("b" if default==PREFIX+"a" else "a")
+    cleanup([sink for sink in sinks if sink["name"]==name])
+    properties=f'device.description="Shared audio" priority.session=0 {OWNER}=true quickshell.targets="{",".join(names)}" quickshell.previous="{previous_name}"'
+    module=pactl("load-module","module-combine-sink",f"sink_name={name}",f"sinks={','.join(names)}",f"sink_properties={json.dumps(properties)}","latency_compensate=false")
+    try:
+        current=listing("sinks")
+        if previous:
+            volume=sum(channel["value"] for channel in previous["volume"].values())/len(previous["volume"])/65536
+            pactl("set-sink-volume",name,f"{round(volume*100)}%")
+        else:
+            pactl("set-sink-volume",name,"100%")
+        old=next((sink for sink in sinks if sink["name"]==default),None)
+        pactl("set-sink-mute",name,"1" if old and old["mute"] else "0")
+        route("sink",name,current)
+    except Exception:
+        pactl("unload-module",module,check=False)
+        raise
+    cleanup(sinks,keep=name)
+
+
+def main():
+    action=sys.argv[1] if len(sys.argv)>1 else "status"
+    if action=="output" and len(sys.argv)==3:
+        output(sys.argv[2])
+    elif action=="input" and len(sys.argv)==3:
+        route("source",sys.argv[2],listing("sources"))
+    elif action=="share":
+        share(sys.argv[2:])
+    elif action=="stop":
+        stop()
+    elif action!="status":
+        raise RuntimeError("Unknown audio action")
+    print(json.dumps(status()))
+
+
+if __name__=="__main__":
+    try:
+        main()
+    except (RuntimeError,OSError,subprocess.SubprocessError,ValueError,KeyError) as error:
+        print(json.dumps({"error":str(error)}))
+        sys.exit(1)

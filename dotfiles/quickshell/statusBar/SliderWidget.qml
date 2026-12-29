@@ -29,11 +29,13 @@ Item{
   property int rightMargin:12
   property int cornerRadius:8
   property bool secondaryActionEnabled:false
+  property bool iconActionEnabled:false
 
   readonly property real visualLevel:Math.max(0,Math.min(1,root.level))
 
   signal levelRequested(real level)
   signal secondaryActionRequested()
+  signal iconRequested()
 
   function requestLevel(mouse){
     const requestedLevel=Math.max(0,Math.min(1,mouse.x/width));
@@ -70,6 +72,7 @@ Item{
       anchors.rightMargin:root.rightMargin
 
       Text{
+        id:iconLabel
         text:root.icon
         color:root.iconColor
         font.pixelSize:16
@@ -119,6 +122,18 @@ Item{
         root.levelRequested(Math.max(0,Math.min(1,level)));
         wheel.accepted=true;
       }
+    }
+
+    MouseArea{
+      x:root.leftMargin-6
+      y:0
+      width:iconLabel.width+12
+      height:parent.height
+      enabled:root.iconActionEnabled
+      acceptedButtons:Qt.LeftButton
+      cursorShape:Qt.PointingHandCursor
+      onClicked:root.iconRequested()
+      onWheel:wheel=>wheel.accepted=false
     }
   }
 }

@@ -27,7 +27,7 @@ hl.on("hyprland.start",function()
   hl.exec_cmd("adb start-server")
   hl.exec_cmd("bombini -T \"kitty -e\" -d")
   hl.exec_cmd("quickshell")
-  
+
   hl.exec_cmd('batsignal -w 25 -c 15 -d 5 -D "systemctl suspend"')
   -- hl.exec_cmd("wl-paste --watch cliphist store")
 
@@ -206,5 +206,6 @@ hl.layer_rule({
   name="statusbar-blur",
   match={namespace="^statusbar$"},
   blur=true,
+  ignore_alpha=0.01,
   -- xray=true,
 })

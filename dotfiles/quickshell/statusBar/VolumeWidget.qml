@@ -14,6 +14,7 @@ SliderWidget{
   valueText: Math.round(root.vol*100)+"%"
   valueColor: root.level>0.85?Theme.accentFor:Theme.accent
   secondaryActionEnabled:true
+  iconActionEnabled:true
 
   onLevelRequested:level=>AudioState.setVolume(level)
   onSecondaryActionRequested:AudioState.toggleMute()

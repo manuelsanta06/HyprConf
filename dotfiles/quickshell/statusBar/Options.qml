@@ -7,6 +7,10 @@ ExpandableModule{
   id:optionsMenu
 
   property bool active:false
+  readonly property bool audioMenuOpen:audioPanel.visible
+  onActiveChanged:if(!active)audioPanel.visible=false
+
+  AudioPanel{id:audioPanel}
   
   collapsedHeight:50
   expandedHeight:110
@@ -35,7 +39,7 @@ ExpandableModule{
       anchors.topMargin:0
       spacing:12
 
-      VolumeWidget{active:optionsMenu.active}
+      VolumeWidget{active:optionsMenu.active;onIconRequested:audioPanel.toggle(optionsMenu)}
       BrightnessWidget{active:optionsMenu.active}
     }
   }

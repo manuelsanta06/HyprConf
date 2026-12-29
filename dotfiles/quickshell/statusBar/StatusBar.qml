@@ -21,7 +21,7 @@ PanelWindow{
 
   // Layer-shell config
   aboveWindows:true
-  focusable:networkWidget.passwordRequired||(root.revealed&&clockWidget.expanded)
+  focusable:!root.menuOpen&&(networkWidget.passwordRequired||(root.revealed&&clockWidget.expanded))
   exclusionMode:ExclusionMode.Ignore
   WlrLayershell.namespace:"statusbar"
   HyprlandWindow.visibleMask:Region{
@@ -37,6 +37,14 @@ PanelWindow{
 
 
   property bool revealed:false
+  readonly property bool menuOpen:systemTray.menuOpen||optionsMenu.audioMenuOpen
+  onMenuOpenChanged:{
+    if(menuOpen){
+      hideTimer.stop()
+      externalHideTimer.stop()
+      root.revealed=true
+    }else if(!rootHover.hovered)hideTimer.restart()
+  }
   readonly property int defaultShowDurationMs:3000
 
   function showFor(durationMs:int):void{
@@ -61,14 +69,14 @@ PanelWindow{
     id:hideTimer
     interval:root.hideDelayMs
     repeat:false
-    onTriggered:if(!systemTray.menuOpen)root.revealed=false
+    onTriggered:if(!root.menuOpen)root.revealed=false
   }
 
   Timer{
     id:externalHideTimer
     repeat:false
     onTriggered: {
-      if(systemTray.menuOpen)return;
+      if(root.menuOpen)return;
       if(rootHover.hovered)hideTimer.restart();
       else root.revealed=false;
     }
@@ -91,7 +99,7 @@ PanelWindow{
     id:rootHover
     onHoveredChanged:{
       if(hovered){hideTimer.stop();root.revealed=true;}
-      else if(!systemTray.menuOpen){hideTimer.restart();}
+      else if(!root.menuOpen){hideTimer.restart();}
     }
   }
 
@@ -126,7 +134,7 @@ PanelWindow{
       spacing:8
 
       // TOP
-      Options{active:root.revealed}
+      Options{id:optionsMenu;active:root.revealed}
 
       Rectangle{Layout.fillWidth:true;implicitHeight:1;color:"#22ffffff"}
       WorkspaceWidget{active:root.revealed}
@@ -142,13 +150,6 @@ PanelWindow{
         id:systemTray
         Layout.fillWidth:true
         active:root.revealed
-        onMenuOpenChanged:{
-          if(menuOpen){
-            hideTimer.stop()
-            externalHideTimer.stop()
-            root.revealed=true
-          }else if(!rootHover.hovered)hideTimer.restart()
-        }
       }
       FileDrawer{id:fileDrawer}
       Rectangle{Layout.fillWidth:true;implicitHeight:1;color:"#22ffffff" }
