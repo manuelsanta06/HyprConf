@@ -1,22 +1,18 @@
+pragma ComponentBehavior:Bound
+
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
 import Quickshell.Networking
-import "../components"
 import ".."
-pragma ComponentBehavior:Bound
 
-ExpandableModule{
+Item{
   id:netWidget
-
-  textOnBottom:true
-  collapsedHeight:45
-  expandedHeight:Math.min(320,94+
-    Math.max(1,Math.min(netWidget.visibleNetworks.length,6))*36+
-    (netWidget.passwordRequired?40:0))
-  clickeable:true
+  Layout.fillWidth:true
+  implicitHeight:45
 
   property bool active:false
+  readonly property bool menuOpen:networkPanel.visible
   property var devices:Networking.devices.values
   property var wifiDevice:findWifiDevice()
   property var activeDevice:findActiveDevice()
@@ -80,6 +76,7 @@ ExpandableModule{
   }
 
   function supportsPsk(network){
+    if(!network)return false;
     return network.security===WifiSecurityType.WpaPsk||
       network.security===WifiSecurityType.Wpa2Psk||
       network.security===WifiSecurityType.Sae;
@@ -139,26 +136,21 @@ ExpandableModule{
     netWidget.connectionMessage="";
   }
 
-  onActiveChanged:{
-    if(netWidget.active&&netWidget.expanded){
-      netWidget.refresh();
-    }else{
-      netWidget.clearSelection();
-      if(netWidget.wifiDevice)
-        netWidget.wifiDevice.scannerEnabled=false;
+  onActiveChanged:if(!active)networkPanel.visible=false
+  onMenuOpenChanged:{
+    if(menuOpen)refresh()
+    else{
+      clearSelection()
+      if(wifiDevice)wifiDevice.scannerEnabled=false
     }
   }
+  onWifiDeviceChanged:if(menuOpen)refresh()
+  Component.onDestruction:if(menuOpen&&wifiDevice)wifiDevice.scannerEnabled=false
 
-  onExpandedChanged:{
-    if(netWidget.expanded&&netWidget.active){
-      netWidget.refresh();
-    }else{
-      if(!netWidget.expanded)netWidget.clearSelection();
-      if(netWidget.wifiDevice)
-        netWidget.wifiDevice.scannerEnabled=false;
-    }
+  function openSettings(){
+    networkPanel.visible=false
+    cmdRunner.exec(["kitty","nmtui"])
   }
-  onWifiDeviceChanged:if(netWidget.active&&netWidget.expanded)netWidget.refresh()
 
   Connections{
     target:netWidget.wifiDevice?netWidget.wifiDevice.networks:null
@@ -183,183 +175,44 @@ ExpandableModule{
 
   Process{id:cmdRunner}
 
-  collapsedContent:Component{
-    RowLayout{
-      anchors.fill:parent
-      anchors.leftMargin:16
-      anchors.rightMargin:16
-      spacing:12
+  NetworkPanel{id:networkPanel;network:netWidget}
 
-      Text{
-        text:netWidget.getIcon()
-        font.pixelSize:18
-        color:netWidget.ssid!=="Disconnected"?netWidget.accent:Theme.error
-        TapHandler{
-          id:tapHandler
-          onTapped:cmdRunner.exec(["kitty","nmtui"])
-        }
-      }
+  Rectangle{
+    anchors.fill:parent
+    radius:6
+    color:Qt.alpha(Theme.foreground,0.1)
+  }
 
-      Text{
-        Layout.fillWidth:true
-        text:netWidget.ssid
-        color:Theme.foreground
-        font.pixelSize:13
-        font.bold:true
-        elide:Text.ElideRight
-      }
+  RowLayout{
+    anchors.fill:parent
+    anchors.leftMargin:16
+    anchors.rightMargin:16
+    spacing:12
+
+    Text{
+      text:netWidget.getIcon()
+      font.pixelSize:18
+      color:netWidget.ssid!=="Disconnected"?netWidget.accent:Theme.error
+    }
+
+    Text{
+      Layout.fillWidth:true
+      text:netWidget.ssid
+      color:Theme.foreground
+      font.pixelSize:13
+      font.bold:true
+      elide:Text.ElideRight
     }
   }
 
-  expandedContent:Component{
-    ColumnLayout{
-      anchors.fill:parent
-      anchors.margins:8
-      spacing:5
 
-      RowLayout{
-        Layout.fillWidth:true
-        Layout.preferredHeight:28
-
-        Text{
-          Layout.fillWidth:true
-          text:"Available networks"
-          color:Theme.foreground
-          font.pixelSize:13
-          font.bold:true
-        }
-
-        Rectangle{
-          Layout.preferredWidth:30
-          Layout.preferredHeight:28
-          radius:4
-          color:hover.hovered?Theme.accent.alpha(0.2):"transparent"
-
-          Text{
-            anchors.centerIn:parent
-            text:"󰑐"
-            color:Theme.foreground
-            font.pixelSize:17
-          }
-
-          HoverHandler{id:hover}
-          TapHandler{onTapped:netWidget.refresh()}
-        }
-      }
-
-      Text{
-        Layout.fillWidth:true
-        visible:netWidget.connectionMessage!==""
-        text:netWidget.connectionMessage
-        color:Theme.muted
-        font.pixelSize:11
-        elide:Text.ElideRight
-      }
-
-      RowLayout{
-        Layout.fillWidth:true
-        Layout.minimumHeight:30
-        Layout.preferredHeight:30
-        Layout.maximumHeight:30
-        visible:netWidget.passwordRequired
-
-        Rectangle{
-          Layout.fillWidth:true
-          Layout.fillHeight:true
-          radius:4
-          color:Qt.alpha(Theme.surface,0.13)
-          border.color:Theme.outline
-          border.width:1
-
-          TextInput{
-            anchors.fill:parent
-            anchors.leftMargin:8
-            anchors.rightMargin:8
-            text:netWidget.passwordText
-            color:Theme.foreground
-            font.pixelSize:12
-            echoMode:TextInput.Password
-            clip:true
-            onTextChanged:netWidget.passwordText=text
-            onVisibleChanged:if(visible)
-              Qt.callLater(function(){clear();forceActiveFocus()})
-            Keys.onReturnPressed:netWidget.connectSelected()
-          }
-        }
-
-        Rectangle{
-          Layout.preferredWidth:58
-          Layout.fillHeight:true
-          radius:4
-          color:Theme.accent.alpha(0.2)
-
-          Text{
-            anchors.centerIn:parent
-            text:"Connect"
-            color:Theme.foreground
-            font.pixelSize:11
-          }
-
-          TapHandler{onTapped:netWidget.connectSelected()}
-        }
-      }
-
-      ListView{
-        id:networkList
-        Layout.fillWidth:true
-        Layout.fillHeight:true
-        clip:true
-        spacing:4
-        model:netWidget.visibleNetworks
-
-        delegate:Rectangle{
-          required property var modelData
-          width:networkList.width
-          height:32
-          radius:4
-          color:modelData.connected?Theme.accent.alpha(0.2):Qt.alpha(Theme.surface,0.07)
-
-          RowLayout{
-            anchors.fill:parent
-            anchors.leftMargin:8
-            anchors.rightMargin:8
-            spacing:8
-
-            Text{
-              Layout.fillWidth:true
-              text:modelData.name
-              color:Theme.foreground
-              font.pixelSize:12
-              elide:Text.ElideRight
-            }
-
-            Text{
-              text:modelData.known?"󰌾":netWidget.securityLabel(modelData)
-              color:modelData.known?Theme.muted:Theme.muted
-              font.pixelSize:modelData.known?13:10
-            }
-
-            Text{
-              text:Math.round(modelData.signalStrength*100)+"%"
-              color:Theme.muted
-              font.pixelSize:11
-            }
-          }
-
-          TapHandler{
-            enabled:!modelData.stateChanging
-            onTapped:netWidget.selectNetwork(modelData)
-          }
-        }
-
-        Text{
-          anchors.centerIn:parent
-          visible:netWidget.visibleNetworks.length===0
-          text:netWidget.wifiDevice?"No networks found":"No Wi-Fi device"
-          color:Theme.muted
-          font.pixelSize:12
-        }
-      }
+  MouseArea{
+    anchors.fill:parent
+    acceptedButtons:Qt.LeftButton|Qt.RightButton
+    cursorShape:Qt.PointingHandCursor
+    onClicked:mouse=>{
+      if(mouse.button===Qt.RightButton)netWidget.openSettings()
+      else networkPanel.toggle(netWidget)
     }
   }
 }

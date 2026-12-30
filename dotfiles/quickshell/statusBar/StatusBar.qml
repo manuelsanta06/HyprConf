@@ -21,7 +21,7 @@ PanelWindow{
 
   // Layer-shell config
   aboveWindows:true
-  focusable:!root.menuOpen&&(networkWidget.passwordRequired||(root.revealed&&clockWidget.expanded))
+  focusable:!root.menuOpen&&root.revealed&&clockWidget.expanded
   exclusionMode:ExclusionMode.Ignore
   WlrLayershell.namespace:"statusbar"
   HyprlandWindow.visibleMask:Region{
@@ -37,7 +37,7 @@ PanelWindow{
 
 
   property bool revealed:false
-  readonly property bool menuOpen:systemTray.menuOpen||optionsMenu.audioMenuOpen
+  readonly property bool menuOpen:systemTray.menuOpen||optionsMenu.audioMenuOpen||networkWidget.menuOpen
   onMenuOpenChanged:{
     if(menuOpen){
       hideTimer.stop()
