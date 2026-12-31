@@ -12,6 +12,7 @@ Item{
   implicitHeight:45
 
   property bool active:false
+  property Item panelAnchor:netWidget
   readonly property bool menuOpen:networkPanel.visible
   property var devices:Networking.devices.values
   property var wifiDevice:findWifiDevice()
@@ -212,7 +213,7 @@ Item{
     cursorShape:Qt.PointingHandCursor
     onClicked:mouse=>{
       if(mouse.button===Qt.RightButton)netWidget.openSettings()
-      else networkPanel.toggle(netWidget)
+      else networkPanel.toggle(netWidget.panelAnchor)
     }
   }
 }

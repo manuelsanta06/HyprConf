@@ -37,7 +37,7 @@ PanelWindow{
 
 
   property bool revealed:false
-  readonly property bool menuOpen:systemTray.menuOpen||optionsMenu.audioMenuOpen||networkWidget.menuOpen
+  readonly property bool menuOpen:systemTray.menuOpen||optionsMenu.audioMenuOpen||networkWidget.menuOpen||bluetoothWidget.menuOpen
   onMenuOpenChanged:{
     if(menuOpen){
       hideTimer.stop()
@@ -151,7 +151,13 @@ PanelWindow{
       }
       FileDrawer{id:fileDrawer}
       Rectangle{Layout.fillWidth:true;implicitHeight:1;color:"#22ffffff" }
-      NetworkWidget{id:networkWidget;active:root.revealed}
+      RowLayout{
+        id:connectivityRow
+        Layout.fillWidth:true
+        spacing:6
+        NetworkWidget{id:networkWidget;active:root.revealed;panelAnchor:connectivityRow}
+        BluetoothWidget{id:bluetoothWidget;active:root.revealed;panelAnchor:connectivityRow}
+      }
       Battery{}
       Clock{id:clockWidget;textBottom:true}
     }

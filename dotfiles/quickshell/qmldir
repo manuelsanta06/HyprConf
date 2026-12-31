@@ -3,3 +3,4 @@ singleton WorkspaceState 1.0 WorkspaceState.qml
 singleton AudioState 1.0 AudioState.qml
 singleton BrightnessState 1.0 BrightnessState.qml
 singleton ClockState 1.0 ClockState.qml
+singleton BluetoothState 1.0 BluetoothState.qml

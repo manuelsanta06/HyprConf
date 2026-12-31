@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+
+import json
+import os
+import re
+import sys
+from gi.repository import Gio,GLib
+
+AGENT_PATH="/org/quickshell/BluetoothAgent"
+AGENT_XML='''<node><interface name="org.bluez.Agent1">
+<method name="Release"/>
+<method name="RequestPinCode"><arg type="o" direction="in"/><arg type="s" direction="out"/></method>
+<method name="RequestPasskey"><arg type="o" direction="in"/><arg type="u" direction="out"/></method>
+<method name="DisplayPinCode"><arg type="o" direction="in"/><arg type="s" direction="in"/></method>
+<method name="DisplayPasskey"><arg type="o" direction="in"/><arg type="u" direction="in"/><arg type="q" direction="in"/></method>
+<method name="RequestConfirmation"><arg type="o" direction="in"/><arg type="u" direction="in"/></method>
+<method name="RequestAuthorization"><arg type="o" direction="in"/></method>
+<method name="AuthorizeService"><arg type="o" direction="in"/><arg type="s" direction="in"/></method>
+<method name="Cancel"/>
+</interface></node>'''
+
+
+def emit(**event):
+    print(json.dumps(event),flush=True)
+
+
+class Controller:
+    def __init__(self,action,path):
+        self.action=action
+        self.path=path
+        self.bus=Gio.bus_get_sync(Gio.BusType.SYSTEM,None)
+        self.loop=GLib.MainLoop()
+        self.pending=None
+        self.pending_type=""
+        self.buffer=b""
+        self.finished=False
+
+    def call(self,path,interface,method,args=None):
+        return self.bus.call_sync("org.bluez",path,interface,method,args,None,Gio.DBusCallFlags.NONE,10000,None)
+
+    def finish(self,error=""):
+        if self.finished:
+            return
+        self.finished=True
+        if self.pending:
+            self.pending.return_dbus_error("org.bluez.Error.Canceled","Pairing canceled")
+            self.pending=None
+        emit(done=True,error=error)
+        self.loop.quit()
+
+    def cancel(self):
+        try:
+            self.call(self.path,"org.bluez.Device1","CancelPairing")
+        except GLib.Error:
+            pass
+        self.finish("Pairing canceled")
+
+    def agent_method(self,bus,sender,path,interface,method,args,invocation):
+        values=args.unpack()
+        if values and values[0]!=self.path:
+            invocation.return_dbus_error("org.bluez.Error.Rejected","Unexpected device")
+            return
+        if method in ["Cancel","Release"]:
+            invocation.return_value(None)
+            if method=="Cancel":
+                if self.pending:
+                    self.pending.return_dbus_error("org.bluez.Error.Canceled","Pairing canceled")
+                    self.pending=None
+                emit(request={})
+            else:
+                self.finish("Bluetooth agent was released")
+            return
+        if method in ["DisplayPinCode","DisplayPasskey"]:
+            code=str(values[1]) if method=="DisplayPinCode" else f"{values[1]:06d}"
+            emit(request={"type":"display","code":code})
+            invocation.return_value(None)
+            return
+        if self.pending:
+            invocation.return_dbus_error("org.bluez.Error.Rejected","Another request is pending")
+            return
+        self.pending=invocation
+        self.pending_type={"RequestPinCode":"pin","RequestPasskey":"passkey","RequestConfirmation":"confirm"}.get(method,"authorize")
+        request={"type":self.pending_type}
+        if method=="RequestConfirmation":
+            request["code"]=f"{values[1]:06d}"
+        emit(request=request)
+
+    def reply(self,response):
+        if response.get("cancel"):
+            self.cancel()
+            return
+        if not self.pending:
+            return
+        if not response.get("accept"):
+            self.pending.return_dbus_error("org.bluez.Error.Rejected","Request rejected")
+        elif self.pending_type in ["pin","passkey"]:
+            value=str(response.get("value",""))
+            if self.pending_type=="passkey":
+                if not re.fullmatch(r"[0-9]{1,6}",value):
+                    emit(error="Enter a passkey between 0 and 999999")
+                    return
+                result=GLib.Variant("(u)",(int(value),))
+            else:
+                if not 1<=len(value)<=16:
+                    emit(error="Enter a PIN with 1 to 16 characters")
+                    return
+                result=GLib.Variant("(s)",(value,))
+            self.pending.return_value(result)
+        else:
+            self.pending.return_value(None)
+        self.pending=None
+        emit(request={})
+
+    def read_input(self,fd,condition):
+        if condition&GLib.IO_IN:
+            data=os.read(fd,4096)
+            if data:
+                self.buffer+=data
+                while b"\n" in self.buffer:
+                    line,self.buffer=self.buffer.split(b"\n",1)
+                    try:
+                        self.reply(json.loads(line))
+                    except (ValueError,TypeError):
+                        emit(error="Invalid pairing response")
+                return True
+        self.cancel()
+        return False
+
+    def complete(self,bus,result,*unused):
+        try:
+            bus.call_finish(result)
+            if self.action=="pair":
+                self.call(self.path,"org.freedesktop.DBus.Properties","Set",GLib.Variant("(ssv)",("org.bluez.Device1","Trusted",GLib.Variant("b",True))))
+                self.action="connect"
+                self.start_call(self.path,"org.bluez.Device1","Connect")
+            else:
+                self.finish()
+        except GLib.Error as error:
+            self.finish(error.message)
+
+    def start_call(self,path,interface,method,args=None):
+        self.bus.call("org.bluez",path,interface,method,args,None,Gio.DBusCallFlags.NONE,120000 if method=="Pair" else 30000,None,self.complete)
+
+    def run(self):
+        if self.action=="pair":
+            info=Gio.DBusNodeInfo.new_for_xml(AGENT_XML).interfaces[0]
+            self.bus.register_object(AGENT_PATH,info,self.agent_method,None,None)
+            self.call("/org/bluez","org.bluez.AgentManager1","RegisterAgent",GLib.Variant("(os)",(AGENT_PATH,"KeyboardDisplay")))
+            GLib.io_add_watch(sys.stdin.fileno(),GLib.IO_IN|GLib.IO_HUP,self.read_input)
+            self.start_call(self.path,"org.bluez.Device1","Pair")
+        elif self.action=="forget":
+            self.start_call(self.path.rsplit("/",1)[0],"org.bluez.Adapter1","RemoveDevice",GLib.Variant("(o)",(self.path,)))
+        else:
+            self.start_call(self.path,"org.bluez.Device1","Connect" if self.action=="connect" else "Disconnect")
+        self.loop.run()
+
+
+if __name__=="__main__":
+    try:
+        if len(sys.argv)!=3 or sys.argv[1] not in ["pair","connect","disconnect","forget"] or not re.fullmatch(r"/org/bluez/hci[0-9]+/dev_[A-Fa-f0-9_]+",sys.argv[2]):
+            raise ValueError("Usage: bluetooth-device pair|connect|disconnect|forget DEVICE_PATH")
+        Controller(sys.argv[1],sys.argv[2]).run()
+    except (GLib.Error,OSError,ValueError) as error:
+        emit(done=True,error=str(error))
+        sys.exit(1)
