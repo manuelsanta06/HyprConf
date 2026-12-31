@@ -11,17 +11,14 @@ Scope{
   Instantiator{
     model:Quickshell.screens
 
-    delegate:PanelWindow{
+    delegate:OsdWindow{
       required property var modelData
       screen:modelData
-      visible:toast.isOsdActive
+      osdActive:toast.isOsdActive
       implicitWidth:toast.width+24
       implicitHeight:toast.height
-      color:"transparent"
       anchors.top:true
       margins.top:9
-      exclusionMode:ExclusionMode.Ignore
-      focusable:false
       mask:Region{item:toast.keepOpen?toast:null}
       WlrLayershell.layer:WlrLayer.Overlay
       WlrLayershell.namespace:"clock-reminder"

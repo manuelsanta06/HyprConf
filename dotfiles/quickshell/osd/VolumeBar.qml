@@ -4,15 +4,14 @@ import Quickshell
 import "../components/"
 import ".."
 
-PanelWindow {
+OsdWindow{
   id: volumeOsdWindow
   readonly property real vol:AudioState.volume
   readonly property bool isMuted:AudioState.muted
 
-  visible: osd.isOsdActive
+  osdActive:osd.isOsdActive
   implicitWidth: osd.width
   implicitHeight: osd.height
-  color: "transparent"
 
   anchors{right:true;top:true}
   margins{top:Screen.height/4*3-osd.height/2}

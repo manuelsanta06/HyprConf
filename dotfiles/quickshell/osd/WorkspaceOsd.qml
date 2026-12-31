@@ -12,18 +12,14 @@ Scope{
   Instantiator{
     model:Quickshell.screens
 
-    delegate:PanelWindow{
+    delegate:OsdWindow{
       required property var modelData
       screen:modelData
-      visible:toast.isOsdActive
+      osdActive:toast.isOsdActive
       implicitWidth:toast.width
       implicitHeight:toast.height
-      color:"transparent"
       anchors.bottom:true
       margins.bottom:9
-      exclusionMode:ExclusionMode.Ignore
-      focusable:false
-      mask:Region{}
       WlrLayershell.layer:WlrLayer.Overlay
       WlrLayershell.namespace:"workspace-osd"
 
