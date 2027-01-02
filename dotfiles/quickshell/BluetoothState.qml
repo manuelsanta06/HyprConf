@@ -7,15 +7,15 @@ import Quickshell.Bluetooth
 
 Singleton{
   id:root
-  readonly property var adapter:Bluetooth.defaultAdapter
-  readonly property bool enabled:adapter?adapter.enabled:false
-  readonly property bool blocked:adapter?adapter.state===BluetoothAdapterState.Blocked:false
-  readonly property bool powerChanging:adapter?
-    adapter.state===BluetoothAdapterState.Enabling||adapter.state===BluetoothAdapterState.Disabling:false
+  property var adapterState:({path:"",enabled:false,powerState:"off",searching:false})
+  readonly property var adapter:Bluetooth.adapters.values.find(item=>item.dbusPath===adapterState.path)||null
+  readonly property bool enabled:adapterState.enabled
+  readonly property bool blocked:adapterState.powerState.endsWith("blocked")
+  readonly property bool powerChanging:["off-enabling","on-disabling"].includes(adapterState.powerState)
   readonly property var devices:adapter?adapter.devices.values:[]
   readonly property var connected:devices.filter(device=>device.connected)
   readonly property bool busy:operationProcess.running
-  property bool searching:false
+  readonly property bool searching:adapterState.searching
   property string operation:""
   property string devicePath:""
   property string deviceLabel:""
@@ -23,7 +23,12 @@ Singleton{
   property string message:""
   property var request:({})
 
+
   onEnabledChanged:if(!enabled)stopSearch()
+  onSearchingChanged:{
+    if(searching)searchTimeout.restart()
+    else searchTimeout.stop()
+  }
   Component.onDestruction:stopSearch()
 
   function label(device){return device.name||device.deviceName||device.address}
@@ -40,24 +45,19 @@ Singleton{
   function setPower(value){
     error=""
     if(!adapter)return
-    if(blocked){error="Bluetooth is blocked by the system";return}
-    if(!value)stopSearch()
-    adapter.enabled=value
+    if(blocked&&value){error="Bluetooth is blocked by the system";return}
+    adapterMonitor.write(JSON.stringify({action:"power",value:value})+"\n")
   }
 
   function stopSearch(){
-    if(searching&&adapter)adapter.discovering=false
-    searching=false
+    if(adapterMonitor.running)adapterMonitor.write('{"action":"scan","value":false}\n')
     searchTimeout.stop()
   }
 
   function toggleSearch(){
-    if(searching){stopSearch();return}
     if(!enabled||busy)return
     error=""
-    searching=true
-    adapter.discovering=true
-    searchTimeout.restart()
+    adapterMonitor.write(JSON.stringify({action:"scan",value:!searching})+"\n")
   }
 
   function run(action,device){
@@ -84,6 +84,26 @@ Singleton{
   }
 
   Timer{id:searchTimeout;interval:60000;onTriggered:root.stopSearch()}
+
+  Timer{id:monitorRestart;interval:1500;onTriggered:adapterMonitor.running=true}
+
+  // Read adapter properties from BlueZ directly; the native adapter can retain stale values.
+  Process{
+    id:adapterMonitor
+    command:["bluetooth-device","watch"]
+    running:true
+    stdinEnabled:true
+    stdout:SplitParser{
+      onRead:data=>{
+        try{
+          const event=JSON.parse(data)
+          if(event.state)root.adapterState=event.state
+          if(event.error)root.error=event.error
+        }catch(error){root.error="Could not read Bluetooth adapter state"}
+      }
+    }
+    onExited:monitorRestart.restart()
+  }
 
   Process{
     id:operationProcess

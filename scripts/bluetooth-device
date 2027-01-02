@@ -35,8 +35,8 @@ class Controller:
         self.buffer=b""
         self.finished=False
 
-    def call(self,path,interface,method,args=None):
-        return self.bus.call_sync("org.bluez",path,interface,method,args,None,Gio.DBusCallFlags.NONE,10000,None)
+    def call(self,path,interface,method,args=None,flags=Gio.DBusCallFlags.NONE):
+        return self.bus.call_sync("org.bluez",path,interface,method,args,None,flags,10000,None)
 
     def finish(self,error=""):
         if self.finished:
@@ -146,7 +146,7 @@ class Controller:
             info=Gio.DBusNodeInfo.new_for_xml(AGENT_XML).interfaces[0]
             self.bus.register_object(AGENT_PATH,info,self.agent_method,None,None)
             self.call("/org/bluez","org.bluez.AgentManager1","RegisterAgent",GLib.Variant("(os)",(AGENT_PATH,"KeyboardDisplay")))
-            GLib.io_add_watch(sys.stdin.fileno(),GLib.IO_IN|GLib.IO_HUP,self.read_input)
+            GLib.io_add_watch(sys.stdin.fileno(),GLib.PRIORITY_DEFAULT,GLib.IO_IN|GLib.IO_HUP,self.read_input)
             self.start_call(self.path,"org.bluez.Device1","Pair")
         elif self.action=="forget":
             self.start_call(self.path.rsplit("/",1)[0],"org.bluez.Adapter1","RemoveDevice",GLib.Variant("(o)",(self.path,)))
@@ -155,8 +155,85 @@ class Controller:
         self.loop.run()
 
 
+class AdapterMonitor(Controller):
+    def __init__(self):
+        super().__init__("watch","")
+        self.scan_path=""
+        self.powered=False
+
+    def stop_scan(self):
+        if self.scan_path:
+            try:
+                self.call(self.scan_path,"org.bluez.Adapter1","StopDiscovery",flags=Gio.DBusCallFlags.NO_AUTO_START)
+            except GLib.Error:
+                pass
+            self.scan_path=""
+
+    def refresh(self,*unused):
+        try:
+            objects=self.call("/","org.freedesktop.DBus.ObjectManager","GetManagedObjects",flags=Gio.DBusCallFlags.NO_AUTO_START).unpack()[0]
+            adapters=[(path,interfaces["org.bluez.Adapter1"]) for path,interfaces in objects.items() if "org.bluez.Adapter1" in interfaces]
+            path,props=sorted(adapters)[0] if adapters else ("",{})
+            self.path=path
+            self.powered=props.get("Powered",False)
+            if self.scan_path and (self.scan_path!=path or not self.powered):
+                self.stop_scan()
+            emit(state={"path":path,"enabled":self.powered,"powerState":props.get("PowerState","on" if self.powered else "off"),"searching":bool(self.scan_path)})
+        except GLib.Error:
+            self.path=""
+            self.powered=False
+            self.scan_path=""
+            emit(state={"path":"","enabled":False,"powerState":"off","searching":False})
+
+    def interfaces_changed(self,bus,sender,path,interface,signal,parameters,*unused):
+        if "org.bluez.Adapter1" in parameters.unpack()[1]:
+            self.refresh()
+
+    def reply(self,response):
+        try:
+            if not self.path:
+                raise ValueError("No Bluetooth adapter available")
+            if response.get("action")=="power":
+                value=bool(response.get("value"))
+                if not value:
+                    self.stop_scan()
+                self.call(self.path,"org.freedesktop.DBus.Properties","Set",GLib.Variant("(ssv)",("org.bluez.Adapter1","Powered",GLib.Variant("b",value))))
+            elif response.get("action")=="scan":
+                if response.get("value"):
+                    if not self.scan_path:
+                        self.call(self.path,"org.bluez.Adapter1","StartDiscovery")
+                        self.scan_path=self.path
+                else:
+                    self.stop_scan()
+            else:
+                raise ValueError("Unknown Bluetooth adapter action")
+        except (GLib.Error,ValueError) as error:
+            emit(error=str(error))
+        self.refresh()
+
+    def cancel(self):
+        self.stop_scan()
+        self.loop.quit()
+
+    def run(self):
+        self.bus.signal_subscribe("org.bluez","org.freedesktop.DBus.Properties","PropertiesChanged",None,"org.bluez.Adapter1",Gio.DBusSignalFlags.NONE,self.refresh)
+        for signal in ["InterfacesAdded","InterfacesRemoved"]:
+            self.bus.signal_subscribe("org.bluez","org.freedesktop.DBus.ObjectManager",signal,None,None,Gio.DBusSignalFlags.NONE,self.interfaces_changed)
+        self.bus.signal_subscribe("org.freedesktop.DBus","org.freedesktop.DBus","NameOwnerChanged","/org/freedesktop/DBus","org.bluez",Gio.DBusSignalFlags.NONE,self.refresh)
+        self.bus.connect("closed",lambda *args:self.loop.quit())
+        GLib.io_add_watch(sys.stdin.fileno(),GLib.PRIORITY_DEFAULT,GLib.IO_IN|GLib.IO_HUP,self.read_input)
+        self.refresh()
+        try:
+            self.loop.run()
+        finally:
+            self.stop_scan()
+
+
 if __name__=="__main__":
     try:
+        if sys.argv[1:]==["watch"]:
+            AdapterMonitor().run()
+            sys.exit(0)
         if len(sys.argv)!=3 or sys.argv[1] not in ["pair","connect","disconnect","forget"] or not re.fullmatch(r"/org/bluez/hci[0-9]+/dev_[A-Fa-f0-9_]+",sys.argv[2]):
             raise ValueError("Usage: bluetooth-device pair|connect|disconnect|forget DEVICE_PATH")
         Controller(sys.argv[1],sys.argv[2]).run()
